@@ -1,0 +1,8 @@
+* text=auto
+*.command text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.bat -text
+*.ps1 -text
+*.png binary

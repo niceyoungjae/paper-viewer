@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>논문 뷰어</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--desk:#dfe3e6;--panel:#fbfcfc;--ink:#1d2529;--sub:#5c6a71;--line:#cfd6da;--accent:#0b6170;--soft:#e2eff1;--mark:#ffd84d;--bad:#a3321f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:46px minmax(0,1fr)/minmax(0,1fr) 7px var(--side,440px);background:var(--desk);color:var(--ink);font:15px/1.7 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid transparent;background:none;border-radius:6px;padding:3px 10px;line-height:1.5}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);white-space:nowrap;font-size:14px}
+header select{border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px 6px;min-width:0}
+#file{flex:0 1 360px;text-overflow:ellipsis}
+header .gap{flex:1}
+#pg{width:52px;text-align:right;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff}
+#total,#zoomv{color:var(--sub);font-variant-numeric:tabular-nums}
+#zoomv{min-width:44px;text-align:center}
+#region[aria-pressed=true],#keybtn[aria-pressed=true]{background:var(--accent);color:#fff}
+#view{overflow:auto;position:relative;padding:16px 0 60vh;overflow-anchor:none}
+.page{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 3px #0003;user-select:none}
+.page>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tl{position:absolute;inset:0;user-select:text;cursor:text}
+.tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;line-height:1;font-family:"Times New Roman",serif}
+.tl ::selection{background:#0b617047}
+.box{position:absolute;pointer-events:none;border-radius:3px;background:#ffd84d4d;box-shadow:0 0 0 2px #d9ab00}
+.box.flash{animation:f 1.8s forwards}@keyframes f{60%{opacity:1}to{opacity:0}}
+.page{isolation:isolate}
+.ml{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.ml i{position:absolute;border-radius:2px}
+.m-yellow{background:#ffe45c}.m-pink{background:#ffb3d1}.m-sky{background:#9fdcff}
+.ml .rg{background:none;border:2px solid}.rg.m-yellow{border-color:#d9ab00}.rg.m-pink{border-color:#d6588e}.rg.m-sky{border-color:#2f8fc4}
+.new{--k:#c04a12}.how{--k:#2457c5}.res{--k:#1c7a3f}
+.ml .au{background:color-mix(in srgb,var(--k) 13%,transparent);border-bottom:2px solid var(--k);border-radius:0}
+.pin{position:absolute;z-index:1;width:18px;height:18px;padding:0;border-radius:4px 4px 4px 0;background:var(--ink);color:#fff;font:700 11px/18px sans-serif;text-align:center}.pin:hover{background:var(--accent)}
+.picking .tl{cursor:crosshair;user-select:none}
+#pop{position:fixed;z-index:9;display:none;background:var(--ink);color:#fff;border-radius:8px;padding:4px;box-shadow:0 4px 16px #0005}
+#pop.on{display:block;max-width:min(560px,calc(100vw - 16px))}#pop .row{display:flex;align-items:center;flex-wrap:wrap}#pop button{white-space:nowrap}
+#pop .key{display:none;align-items:center;gap:8px;margin-top:4px;padding:4px 4px 2px 10px;border-top:1px solid #ffffff30;font-size:13px}#pop.haskey .key{display:flex}#pop .key::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--k);box-shadow:0 0 0 1px #ffffff80}#pop .key button{margin-left:auto;border-color:#ffffff60}
+#pop.isauto .dot,#pop.isauto .sep{display:none}
+#pop button:hover,#pop button:focus-visible{background:#ffffff2e}
+#pop kbd{font:11px/1 Consolas,Menlo,monospace;opacity:.65;margin-left:5px}
+#pop .sep{width:1px;height:20px;background:#ffffff40;margin:0 5px}
+#pop .dot{width:26px;height:26px;padding:0;display:grid;place-items:center}#pop .dot::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c)}
+#pop .dot[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #fff}
+#pop textarea{display:none;width:100%;min-height:76px;margin-top:4px;padding:7px 9px;border:0;border-radius:5px;background:#fff;color:var(--ink);resize:vertical;font-size:14px;line-height:1.6}
+#pop.memo textarea{display:block}#pop:not(.saved) .del{display:none}
+#ref{position:fixed;z-index:9;display:none;width:min(430px,calc(100vw - 16px));max-height:min(420px,60vh);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 18px #0003;padding:12px 16px;font-size:14px;line-height:1.55}
+#ref.on{display:block}#ref div+div{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+#ref b{display:block;font-size:15px}#ref p{margin:2px 0 5px;color:var(--sub);font-size:13px;overflow-wrap:anywhere}#ref a{color:var(--accent);margin-right:14px;text-underline-offset:3px}
+#toast{position:fixed;z-index:12;left:50%;bottom:76px;transform:translateX(-50%);display:none;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:9px 14px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;box-shadow:0 4px 18px #0005}
+#toast.on{display:flex}#toast button{color:#fff;border:1px solid #ffffff70;padding:2px 10px;white-space:nowrap}#toast button:hover{background:#ffffff25}
+#keys{position:absolute;left:14px;bottom:14px;z-index:5;display:none;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px #0003;padding:4px 6px;font-size:13px;white-space:nowrap;flex-wrap:wrap;max-width:calc(100% - 44px)}
+#keys.on{display:flex}#keys button{padding:3px 8px}#keys .f::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;background:var(--k);border-radius:2px}#keys .f[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#keys .msg{padding:3px 8px}#keys .err{white-space:nowrap}
+#keyset{position:absolute;left:14px;bottom:62px;z-index:6;display:none;width:min(400px,calc(100% - 44px));background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 18px #0004;padding:14px 16px;font-size:14px}
+#keyset.on{display:block}#keyset h2{margin:0 0 8px;font-size:15px}#keyset label.t{display:block;margin:12px 0 4px;color:var(--sub);font-size:13px}
+#keyset textarea{width:100%;min-height:74px;resize:vertical;border:1px solid var(--line);border-radius:6px;padding:6px 9px;line-height:1.6;background:#fff}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0}.seg button+button{border-left:1px solid var(--line)}.seg [aria-pressed=true]{background:var(--accent);color:#fff}
+#keyset .c{display:flex;gap:7px;align-items:center;margin-top:10px}#keyset p{margin:8px 0 0;color:var(--sub);font-size:13px}#keyset .end{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+.go1{background:var(--accent);color:#fff}.go1:hover{background:#084a56}
+#left{position:relative;min-width:0;min-height:0}#left #view{position:absolute;inset:0}
+#split{cursor:col-resize;background:var(--line)}#split:hover{background:var(--accent)}
+#tabs{grid-row:1}#strip{grid-row:2}#cards,#marks{grid-row:3}#askbar{grid-row:4}
+aside{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--panel);min-width:0}
+#tabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);font-size:14px}
+#tabs button{border-radius:0;border:0;border-bottom:2px solid transparent;padding:8px 6px 6px;color:var(--sub)}#tabs #export{margin-left:auto;color:var(--accent)}#tabs [aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--accent)}
+#strip{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--line);max-height:84px;overflow:auto;font-size:13px}#strip:empty{display:none}
+#strip button{padding:1px 9px;border-color:var(--line);border-radius:12px;background:#fff;font-variant-numeric:tabular-nums}#strip button:not([aria-pressed=true]):hover{background:var(--soft)}#strip small{color:var(--sub);margin-left:4px}
+#strip .cur{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}#strip [aria-pressed=true]{background:var(--accent);color:#fff}#strip [aria-pressed=true] small{color:#ffffffc0}
+.pg{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:8px;margin:0 -18px;padding:7px 18px 6px;background:var(--soft);font-size:14px;border-bottom:1px solid var(--line)}.pg button{font-weight:700;padding:0;color:var(--accent)}.pg button:hover{background:none;text-decoration:underline}.pg small{color:var(--sub)}
+#marks{overflow:auto;padding:4px 18px 24px}#marks h3{font-size:14px;margin:18px 0 2px}
+.mk{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:0 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mk>i{border-radius:3px;background:var(--k)}.mk.m-yellow,.mk.m-pink,.mk.m-sky{background:none}.mk .m-yellow{background:#f2cf1f}.mk .m-pink{background:#f08db6}.mk .m-sky{background:#5bbcf0}
+.mk .t{cursor:pointer;font:13px/1.55 Georgia,serif;color:var(--sub);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;text-align:left;padding:0;border:0;background:none}.mk .t:hover{color:var(--ink);background:none}
+.mk .n{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}.mk small{color:var(--sub);font-size:12px}.mk .bt{display:flex;flex-direction:column;align-items:flex-end}.mk .bt button{font-size:13px;color:var(--sub);padding:1px 7px}
+[hidden]{display:none!important}
+#cards{overflow:auto;padding:0 18px 24px;scrollbar-gutter:stable}
+.card{padding:16px 0 14px;border-bottom:1px solid var(--line)}
+#cards{scroll-padding-top:38px;overflow-anchor:none}.card .fd{padding:1px 5px 1px 0;color:inherit}.card .fd::before{content:"▾";display:inline-block;width:1.1em;color:var(--sub)}.card.fold .fd::before{content:"▸"}.card .fd:hover{background:none;color:var(--ink)}
+.card.fold{padding:8px 0}.card.fold>:not(.top):not(.sum){display:none}.sum{display:none;padding-left:1.1em;font-size:14px;color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card.fold .sum{display:block}
+.card>.top{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--sub)}
+.card .kind{font-weight:700;color:var(--accent);margin-right:2px}
+.card .top button{padding:1px 7px;font-size:13px}
+.card .go{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.card .x{margin-left:auto}
+.src{margin:4px 0 8px;font:13px/1.55 Georgia,serif;color:var(--sub);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;overflow-wrap:anywhere}
+.src.open{display:block}
+.shot{position:relative;width:fit-content;max-width:100%;margin:6px 0 8px;border:1px solid var(--line)}.shot img{display:block;max-width:100%;max-height:340px}
+.bx{position:absolute;border:2px solid var(--b);border-radius:3px;box-shadow:0 0 0 1px #ffffffb0;pointer-events:none}.bx b{position:absolute;left:-2px;top:-2px;min-width:18px;height:18px;padding:0 4px;background:var(--b);color:#fff;font:700 12px/18px sans-serif;text-align:center;border-radius:3px 0 3px 0;pointer-events:auto;cursor:pointer}.bx.out b{top:-20px;border-radius:3px 3px 0 0}.bx.on{background:color-mix(in srgb,var(--b) 22%,transparent)}
+.a .au{background:color-mix(in srgb,var(--k) 13%,transparent);border-bottom:2px solid var(--k)}.a .m-yellow{background:#ffe45c}.a .m-pink{background:#ffb3d1}.a .m-sky{background:#9fdcff}
+.a .num{display:inline-block;min-width:18px;padding:0 4px;margin-right:4px;background:var(--b);color:#fff;font:700 12px/18px sans-serif;text-align:center;border-radius:3px;cursor:pointer}
+.q{margin:14px 0 6px;font-weight:700}
+.scope{font-size:13px;color:var(--sub)}
+.a{overflow-wrap:anywhere;word-break:keep-all}
+.a p{margin:0 0 .75em}.a>:last-child{margin-bottom:0}
+.a h4{margin:1em 0 .3em;font-size:15px}.a ul,.a ol{margin:0 0 .75em;padding-left:1.4em}
+.a code{font:13px Consolas,Menlo,monospace;background:#e9edef;padding:1px 4px;border-radius:3px}
+.a pre{background:#e9edef;padding:10px;overflow:auto;border-radius:6px}.a pre code{padding:0;background:none}
+.a table{border-collapse:collapse;display:block;overflow:auto;margin-bottom:.75em}.a td,.a th{border:1px solid var(--line);padding:3px 8px;text-align:left;overflow-wrap:normal;min-width:4.6em}.a th{white-space:nowrap}
+.a .dm{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 .75em}
+.a math{font-size:1.2em}.a p math,.a li math,.a td math{math-style:normal}
+#view:focus,#view:focus-visible{outline:none}
+.wait{color:var(--sub);font-size:14px}
+.err{color:var(--bad);white-space:pre-wrap}
+.err button,.act{border-color:var(--line);margin-top:6px}
+.follow{display:flex;gap:6px;margin-top:10px}
+.follow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:#fff;font-size:14px}
+#empty{color:var(--sub);padding:28px 0;word-break:keep-all}#empty b{color:var(--ink)}#empty li{margin-bottom:6px}#empty ul{padding-left:1.2em}
+#askbar{border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+#askbar textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-height:160px}
+#askbar button{background:var(--accent);color:#fff;padding:7px 14px}#askbar button:hover{background:#084a56}
+#help{width:min(720px,calc(100vw - 24px));height:min(680px,calc(100vh - 32px));padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 8px 40px #0006;overflow:hidden}#help::backdrop{background:#1d252966}
+#help[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}#help .bar{display:flex;gap:4px;align-items:center;padding:0 14px;border-bottom:1px solid var(--line);font-size:14px}#help .bar [role=tab]{border-radius:0;border:0;border-bottom:2px solid transparent;padding:10px 8px 8px;color:var(--sub)}#help .bar [aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--accent)}#helpx{margin-left:auto}
+#help .in{overflow:auto;padding:6px 24px 28px;word-break:keep-all;overflow-wrap:anywhere}#help h2{margin:20px 0 6px;font-size:16px}#help h2 small{margin-left:8px;color:var(--sub);font-size:13px;font-weight:400}#help h3{margin:10px 0 2px;font-size:13px;color:var(--sub)}#help ul{margin:0 0 8px;padding-left:1.3em}#help li{margin-bottom:4px}#help dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0}#help dt{font-weight:700}#help dd{margin:0}#help kbd{font:12px/1 Consolas,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fff;padding:2px 6px}
+@media(max-width:900px){.wide{display:none}}
+@media(prefers-reduced-motion:reduce){.box.flash{animation-timing-function:steps(1)}}
+</style>
+</head>
+<body>
+<header>
+  <select id="file" aria-label="논문 고르기"></select>
+  <button id="prev" title="이전 쪽">‹</button><input id="pg" aria-label="쪽 번호" inputmode="numeric"><span id="total"></span><button id="next" title="다음 쪽">›</button>
+  <button id="out" title="축소">−</button><span id="zoomv"></span><button id="in" title="확대">+</button><button id="fit" class="wide">폭 맞춤</button>
+  <span class="gap"></span>
+  <button id="region" aria-pressed="false" title="그림·표·수식을 네모로 골라 물어보기 (R)">그림·수식 선택</button>
+  <button id="keybtn" aria-pressed="false" title="새로운 점, 방법, 결과 문장을 찾아 색으로 표시">핵심 표시</button>
+  <button id="whole" title="지금 보는 쪽을 통째로 번역">이 쪽 번역</button>
+  <select id="model" aria-label="모델" title="답하는 모델"><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
+  <button id="helpbtn" title="쓰는 법과 업데이트">도움말</button>
+</header>
+<div id="left"><main id="view" tabindex="-1"></main><div id="keys" role="toolbar" aria-label="핵심 문장"></div>
+<form id="keyset" aria-label="핵심 문장 찾기 설정"><h2>핵심 문장 찾기</h2><div class="seg" role="group" aria-label="얼마나 고를지"><button type="button" data-l="less">적게</button><button type="button" data-l="mid">보통</button><button type="button" data-l="more">촘촘하게</button></div>
+<label class="t" for="wish">따로 부탁할 것 (비워도 됩니다)</label><textarea id="wish" placeholder="예: 촉각 센서를 어떻게 쓰는지는 빠짐없이 골라 주세요"></textarea>
+<label class="c" id="addrow"><input type="checkbox" id="add"> 지금 표시는 그대로 두고 더하기</label><p id="keynote"></p><div class="end"><button type="button" id="keyx">닫기</button><button class="go1">찾기</button></div></form></div>
+<div id="split" title="끌어서 폭 조절"></div>
+<aside>
+  <div id="tabs" role="tablist"><button role="tab" data-t="cards" aria-selected="true">번역·질문</button><button role="tab" data-t="marks" aria-selected="false">형광펜·메모</button><button id="export" title="형광펜, 핵심 문장, 메모, 번역·설명을 넣은 PDF 사본 만들기 (원본은 바뀌지 않음)">PDF로 내보내기</button></div>
+  <div id="strip" role="toolbar" aria-label="쪽 골라 보기"></div>
+  <div id="cards"></div><div id="marks" hidden></div>
+  <form id="askbar"><textarea id="ask" rows="1" placeholder="이 논문에 대해 물어보기" aria-label="이 논문에 대해 물어보기"></textarea><button>묻기</button></form>
+</aside>
+<div id="pop" role="toolbar" aria-label="선택한 부분"><div class="row"><button data-k="translate">번역<kbd>T</kbd></button><button data-k="explain">설명<kbd>E</kbd></button><button data-k="math" title="수식의 기호를 하나하나 풀이 (F)">수식 풀이<kbd>F</kbd></button><button data-k="ask">질문<kbd>Q</kbd></button><span class="sep"></span><button class="dot" data-c="yellow" style="--c:#ffe45c" title="노란 형광펜 (H)" aria-label="노란 형광펜"></button><button class="dot" data-c="pink" style="--c:#ffb3d1" title="분홍 형광펜" aria-label="분홍 형광펜"></button><button class="dot" data-c="sky" style="--c:#9fdcff" title="하늘 형광펜" aria-label="하늘 형광펜"></button><button data-m="memo">메모<kbd>M</kbd></button><button data-m="del" class="del">지우기</button></div><div class="key"><span></span><button data-m="key">메모 달기</button></div><textarea id="memo" placeholder="메모 (밖을 누르면 저장됩니다)" aria-label="메모"></textarea></div>
+<dialog id="help" aria-label="도움말"><div class="bar"><div role="tablist"><button role="tab" data-h="use" aria-selected="true">쓰는 법</button><button role="tab" data-h="news" aria-selected="false">업데이트</button></div><button id="helpx">닫기</button></div>
+<div class="in" data-p="use">
+<h2>글 고르기</h2><p>문단을 한 번 누르면 통째로 잡히고, 끌면 원하는 만큼만 잡힙니다. 그러면 바로 옆에 버튼이 뜹니다.</p>
+<dl><dt>번역 <kbd>T</kbd></dt><dd>한국어로 옮깁니다. 원문에 칠해진 문장은 번역문에도 같은 색으로 보입니다.</dd><dt>설명 <kbd>E</kbd></dt><dd>무슨 뜻인지 풀어서 설명합니다.</dd><dt>수식 풀이 <kbd>F</kbd></dt><dd>기호를 하나씩 읽는 법과 뜻으로 풉니다.</dd><dt>질문 <kbd>Q</kbd></dt><dd>고른 부분에 대해 직접 물어봅니다.</dd><dt>형광펜 <kbd>H</kbd></dt><dd>노랑, 분홍, 하늘 중에 골라 칠합니다.</dd><dt>메모 <kbd>M</kbd></dt><dd>그 자리에 메모를 적습니다. 밖을 누르면 저장됩니다.</dd></dl>
+<h2>위쪽 버튼</h2>
+<dl><dt>그림·수식 선택 <kbd>R</kbd></dt><dd>그림, 표, 수식에 네모를 그려서 물어봅니다. 그림을 설명하면 부분마다 번호 테두리가 생깁니다.</dd><dt>핵심 표시</dt><dd>새로운 점은 주황, 방법은 파랑, 결과는 초록으로 찾아 칠합니다. 얼마나 촘촘하게 찾을지도 정할 수 있습니다.</dd><dt>이 쪽 번역</dt><dd>지금 보는 쪽을 통째로 번역합니다.</dd><dt>Opus · Sonnet · Haiku</dt><dd>답하는 모델입니다. Haiku 쪽으로 갈수록 사용량이 적게 듭니다.</dd></dl>
+<h2>그 밖에</h2>
+<dl><dt>본문의 [7]</dt><dd>누르면 어떤 논문인지와 링크가 뜹니다.</dd><dt>아래 질문 칸</dt><dd>논문 전체에 대해 물어봅니다.</dd><dt>쪽 버튼</dt><dd>오른쪽 위 숫자를 누르면 그 쪽에서 공부한 것만 보입니다.</dd><dt>PDF로 내보내기</dt><dd>형광펜, 메모, 번역을 넣은 사본을 주석본 폴더에 만듭니다. 원본은 바뀌지 않습니다.</dd></dl>
+<h2>알아둘 것</h2><ul><li>고른 부분과 주변 글, PDF 파일 이름이 Claude로 전송됩니다. 질문, 수식 풀이, 핵심 표시를 쓰면 논문 글이 통째로 전송됩니다(아주 긴 문서는 일부만). 밖으로 나가면 안 되는 문서에는 쓰지 마세요.</li><li>번역과 설명은 틀릴 수 있습니다. 중요한 내용은 원문에서 확인하세요.</li><li>PDF 파일 이름을 바꾸거나 다른 폴더로 옮기면 그 논문의 기록이 보이지 않습니다. 원래대로 되돌리면 다시 나옵니다.</li></ul>
+</div><div class="in" data-p="news" hidden></div></dialog>
+<div id="toast" role="status"></div>
+<div id="ref" role="dialog" aria-label="인용한 논문"></div>
+<script src="/lib/katex.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), view=$('#view'), cardsEl=$('#cards'), pop=$('#pop');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const MAC=/Mac/.test(navigator.platform),LAUNCH=MAC?'논문뷰어.command':'논문뷰어.bat';
+const uid=()=>crypto.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);
+const post=(u,b,o={})=>fetch(u,{method:'POST',headers:{'X-Viewer':'1','Content-Type':'application/json'},body:JSON.stringify(b),...o});
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const KIND={translate:'번역',explain:'설명',math:'수식 풀이',ask:'질문'};
+let pdf='',sizes=[],pages=[],zoom=1,cards=[],sel=null,opening=0,marks={mine:[],auto:[],spans:[]},refs=null;
+const AUTO={new:'새로운 점',how:'방법',res:'결과'};
+
+/* ---------- 마크다운과 수식 ---------- */
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(src){
+  const keep=[],hold=h=>`\u0001${keep.push(h)-1}\u0001`;
+  const tex=(t,d)=>{try{return katex.renderToString(t.trim(),{displayMode:d,output:'mathml',throwOnError:false})}catch{return esc(t)}};
+  src=src.replace(/\u0001/g,'').replace(/```\w*\n([\s\S]*?)(```|$)/g,(_,c)=>`\n\n${hold(`<pre><code>${esc(c)}</code></pre>`)}\n\n`)
+    .replace(/`([^`\n]+)`/g,(_,c)=>hold(`<code>${esc(c)}</code>`))
+    .replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g,(_,a,b)=>`\n\n${hold(`<div class="dm">${tex(a??b,true)}</div>`)}\n\n`)
+    .replace(/\\\((.+?)\\\)/g,(_,t)=>hold(tex(t,false)))
+    .replace(/(?<![\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g,(_,t)=>hold(tex(t,false)));
+  const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g,'$1<em>$2</em>').replace(/\\\$/g,'$');
+  const out=[];
+  for(const b of src.split(/\n\s*\n/)){
+    const ls=b.split('\n').filter(l=>l.trim());let para=[],list=null;
+    const flush=()=>{if(para.length){const t=para.join('\n').trim();out.push(/^\u0001\d+\u0001$/.test(t)?t:`<p>${inl(t).replace(/\n/g,'<br>')}</p>`);para=[]}if(list){out.push(`<${list.t}${list.s>1?` start="${list.s}"`:''}>${list.i.map(x=>`<li>${inl(x)}</li>`).join('')}</${list.t}>`);list=null}};
+    if(ls.length>1&&/^\s*\|/.test(ls[0])&&/^[\s|:-]+$/.test(ls[1])){
+      const row=(l,t)=>`<tr>${l.trim().replace(/^\||\|$/g,'').split('|').map(c=>`<${t}>${inl(c.trim())}</${t}>`).join('')}</tr>`;
+      out.push(`<table>${row(ls[0],'th')}${ls.slice(2).map(l=>row(l,'td')).join('')}</table>`);continue}
+    for(const l of ls){let m;
+      if(m=l.match(/^#{1,6}\s+(.*)/)){flush();out.push(`<h4>${inl(m[1])}</h4>`)}
+      else if(m=l.match(/^\s*([-*•]|(\d+)[.)])\s+(.*)/)){const t=m[2]?'ol':'ul';if(para.length||(list&&list.t!==t))flush();list??={t,s:+m[2]||1,i:[]};list.i.push(m[3])}
+      else if(list)list.i[list.i.length-1]+=' '+l.trim(); else para.push(l)}
+    flush()}
+  return out.join('').replace(/\u0001(\d+)\u0001/g,(_,i)=>keep[i]);
+}
+
+/* ---------- 쪽 그리기 ---------- */
+const cv=document.createElement('canvas').getContext('2d');cv.font='100px "Times New Roman",serif';
+const layOf=async p=>p.lay??=await(await fetch(`/api/page?pdf=${encodeURIComponent(pdf)}&n=${p.n}`)).json();
+const width100={};
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?fill(e.target._p):drop(e.target._p)),{root:view,rootMargin:'150% 0px'});
+async function fill(p){
+  if(p.on)return;p.on=true;draw(p);
+  try{await layOf(p)}catch{p.on=false;return}
+  if(p.on&&p.el.isConnected&&!p.tl)text(p);
+}
+function draw(p){
+  const s=Math.round(zoom*devicePixelRatio*100)/100;if(p.s===s)return;p.s=s;
+  const im=new Image();im.alt='';im.src=`/api/img?pdf=${encodeURIComponent(pdf)}&n=${p.n}&s=${s}`;
+  im.onload=()=>{if(p.s!==s||!p.on)return;p.img?.remove();p.img=im;p.el.prepend(im)};
+}
+function text(p){
+  if(!p.pinned&&[...marks.mine,...marks.auto].some(m=>m.memo&&m.r[0][0]===p.n)){p.pinned=true;paintMarks()}
+  p.tl?.remove();const tl=p.tl=el('div','tl');
+  for(const l of p.lay.lines||[]){
+    const [x0,y0,x1,y1]=l.b,h=(y1-y0)*zoom,w=width100[l.t]??=cv.measureText(l.t).width/100;
+    const s=el('span','',l.t+'\n');s.style.cssText=`left:${x0*zoom}px;top:${y0*zoom}px;font-size:${h}px;transform:scaleX(${w?(x1-x0)*zoom/(w*h):1})`;tl.append(s)}
+  p.el.append(tl);
+}
+/* 60쪽 이하 논문은 글자를 전부 깔아 둬서 Ctrl+F가 끝까지 찾게 한다 */
+const small=()=>pages.length<=60;
+async function allText(my){if(small())for(const p of pages){if(my!==opening)return;try{await layOf(p)}catch{return}if(my!==opening)return;if(!p.tl)text(p)}}
+function drop(p){if(!p.on||sel?.page===p.n)return;p.on=false;p.s=0;p.img?.remove();p.img=null;if(!small()){p.tl?.remove();p.tl=null}}
+function layout(){for(const p of pages){p.el.style.width=p.w*zoom+'px';p.el.style.height=p.h*zoom+'px';if(p.on)draw(p);if(p.lay&&(p.on||p.tl))text(p)}$('#zoomv').textContent=Math.round(zoom*100)+'%'}
+function current(){const y=view.scrollTop+view.clientHeight*.35;let lo=0,hi=pages.length-1;while(lo<hi){const m=(lo+hi+1)>>1;pages[m].el.offsetTop<=y?lo=m:hi=m-1}return lo+1}
+function setZoom(z){z=Math.min(4,Math.max(.4,z));const p=pages[current()-1];if(!p)return;const r=(view.scrollTop-p.el.offsetTop)/p.el.offsetHeight;zoom=z;closePop();layout();view.scrollTop=p.el.offsetTop+r*p.el.offsetHeight;store.set('zoom',zoom)}
+const fitZoom=()=>(view.clientWidth-36)/Math.max(...sizes.slice(0,20).map(s=>s[0]));
+function go(n,y=0){const p=pages[Math.min(pages.length,Math.max(1,n))-1];if(p)view.scrollTop=p.el.offsetTop-10+Math.max(0,y*zoom-90)}
+function showPage(){const n=current();if(n!==curN){curN=n;curChip()}if(document.activeElement!==$('#pg'))$('#pg').value=n;return n}
+let curN=0,st;view.addEventListener('scroll',()=>{$('#ref').classList.remove('on');if(!pop.classList.contains('memo'))closePop();showPage();clearTimeout(st);st=setTimeout(()=>{const n=current(),p=pages[n-1];if(p)store.set('pos:'+pdf,[n,(view.scrollTop-p.el.offsetTop)/p.el.offsetHeight])},300)});
+
+async function open(name){
+  const my=++opening;closePop();
+  const r=await fetch('/api/doc?pdf='+encodeURIComponent(name));const d=await r.json();
+  if(my!==opening)return;
+  if(!r.ok){alert('이 PDF를 열지 못했습니다: '+d.error);return}
+  io.disconnect();pdf=name;closePop();closeKeyset();sizes=d.sizes;cards=d.cards;marks=mine(name,d.marks);refs=null;at=null;pageF=null;if(d.broken?.length)toast(`저장 파일이 깨져 있어서 바로 전 저장본으로 열었습니다. 깨진 파일은 기록 폴더에 ${d.broken.join(', ')} 이름으로 남겨 두었습니다.`,null,0);
+  for(const {c,del} of [...late.values(),...live.values()])if(c._pdf===name&&del)cards=cards.filter(k=>k.id!==c.id);else if(c._pdf===name){const i=cards.findIndex(k=>k.id===c.id);i<0?cards.push(c):cards[i]=c}   // 답이 오는 중인 카드는 이어서 보여 준다
+  view.textContent='';
+  document.title=name.replace(/\.pdf$/,'')+' - 논문 뷰어';store.set('last',name);
+  pages=sizes.map(([w,h],i)=>{const e=el('div','page'),p={n:i+1,w,h,el:e,on:false};e._p=p;return p});
+  view.append(...pages.map(p=>p.el));$('#total').textContent='/ '+pages.length;
+  zoom=store.get('zoom',null)||Math.min(2,fitZoom());layout();
+  const [n,f]=store.get('pos:'+pdf,[1,0]),p=pages[n-1];if(p)view.scrollTop=p.el.offsetTop+f*p.el.offsetHeight;
+  pages.forEach(p=>io.observe(p.el));showPage();drawCards();paintMarks();drawKeys();allText(my);
+  fetch('/api/refs?pdf='+encodeURIComponent(name)).then(r=>r.json()).then(r=>{if(my===opening)refs=r}).catch(()=>{});
+}
+
+/* ---------- 고르기 ---------- */
+function box(page,b,cls=''){const e=el('div','box '+cls),z=v=>v*zoom+'px';e.style.cssText=`left:${z(b[0]-2)};top:${z(b[1]-1)};width:${z(b[2]-b[0]+4)};height:${z(b[3]-b[1]+2)}`;pages[page-1].el.append(e);return e}
+function closePop(){$('#ref').classList.remove('on');saveMemo();pop.classList.remove('on','memo','saved','isauto','haskey');sel?.mark?.remove();sel=null}
+function openPop(s,x,y){sel=s;pop.classList.add('on');pop.classList.toggle('saved',!!s.m);pop.classList.toggle('memo',!!s.m?.memo);$('#memo').value=s.m?.memo||'';pop.classList.toggle('isauto',!!s.m?.k);pop.classList.toggle('haskey',!!s.key);if(s.key){const k=pop.querySelector('.key');k.className='key '+s.key.k;k.firstChild.textContent='핵심 문장: '+AUTO[s.key.k];k.lastChild.textContent=s.key.memo?'메모 보기':'메모 달기'}dots();const w=pop.offsetWidth,h=pop.offsetHeight;pop.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';pop.style.top=(y+h+14>innerHeight?y-h-14:y+12)+'px'}
+const pageAt=t=>t.closest?.('.page')?._p;
+const local=(p,e)=>{const r=p.el.getBoundingClientRect();return[(e.clientX-r.left)/zoom,(e.clientY-r.top)/zoom]};
+let down=null;
+/* 선택은 직접 계산한다: 빈 곳에 닿아도 가장 가까운 줄에 붙고, 쪽 처음이나 끝으로 튀지 않는다 */
+function spot(p,x,y){
+  let best=-1,bd=1e9;(p.lay?.lines||[]).forEach((l,i)=>{const b=l.b,d=Math.hypot(Math.max(b[0]-x,0,x-b[2]),Math.max(b[1]-y,0,y-b[3]))+Math.abs(y-(b[1]+b[3])/2)*.01;if(d<bd){bd=d;best=i}});
+  const n=p.tl?.children[best]?.firstChild;if(!n)return null;
+  const X=p.lay.lines[best].x;let k=0;while(k<X.length-1&&(X[k]+X[k+1])/2<x)k++;
+  return [n,k];
+}
+view.addEventListener('mousedown',e=>{if(!e.button&&!picking&&e.detail<2&&pageAt(e.target)){e.preventDefault();document.activeElement?.blur()}});
+view.addEventListener('pointerdown',e=>{
+  if(e.button)return;const had=!!sel;closePop();if(e.target.closest('.pin,.bx')){down=null;return}const p=pageAt(e.target);down=p&&{p,x:e.clientX,y:e.clientY,had};if(p&&!picking){getSelection().removeAllRanges();down.s=spot(p,...local(p,e))}
+  if(p&&picking){e.preventDefault();getSelection().removeAllRanges();down.a=local(p,e);down.box=box(p.n,[...down.a,...down.a]);view.setPointerCapture(e.pointerId)}
+});
+view.addEventListener('pointermove',e=>{
+  if(down?.s&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){const p=pageAt(e.target)||down.p,t=spot(p,...local(p,e));if(t)getSelection().setBaseAndExtent(...down.s,...t);return}
+  if(!down&&!picking){const p=pageAt(e.target);if(p?.tl){const [x,y]=local(p,e),c=citeAt(p,x,y);p.tl.style.cursor=c||mineAt(p.n,x,y)?'pointer':''}}
+  if(!down?.a)return;const [x,y]=local(down.p,e),[a,b]=down.a,c=(v,m)=>Math.min(m,Math.max(0,v));down.r=[c(Math.min(a,x),down.p.w),c(Math.min(b,y),down.p.h),c(Math.max(a,x),down.p.w),c(Math.max(b,y),down.p.h)];down.box.remove();down.box=box(down.p.n,down.r)});
+addEventListener('pointerup',e=>{
+  const d=down;down=null;if(!d)return;
+  if(d.a){if(!d.r||d.r[2]-d.r[0]<8||d.r[3]-d.r[1]<8){d.box.remove();return}pick(false);openPop({page:d.p.n,rect:d.r.map(Math.round),region:true,r:[[d.p.n,...d.r.map(Math.round)]],mark:d.box},e.clientX,e.clientY);return}
+  setTimeout(()=>{
+    const s=getSelection(),t=s.toString().trim();
+    if(t&&s.rangeCount&&view.contains(s.anchorNode)){
+      const g=s.getRangeAt(0),p=pageAt(g.startContainer.parentElement)||d.p,o=p.el.getBoundingClientRect();
+      const rs=[...g.getClientRects()].filter(r=>r.width&&r.top<o.bottom&&r.bottom>o.top);
+      const rect=rs.length?[Math.min(...rs.map(r=>r.left))-o.left,Math.min(...rs.map(r=>r.top))-o.top,Math.max(...rs.map(r=>r.right))-o.left,Math.max(...rs.map(r=>r.bottom))-o.top].map(v=>Math.round(v/zoom)):null;
+      return openPop({page:p.n,text:t,rect,r:rangeRects(g)},e.clientX,e.clientY)}
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>4)return;
+    const [x,y]=local(d.p,e),c=citeAt(d.p,x,y),m=c?null:mineAt(d.p.n,x,y);
+    if(c)return openRef(c,e.clientX,e.clientY);
+    if(m)return openMark(m,e.clientX,e.clientY);
+    if(d.had)return;
+    const q=(d.p.lay?.paras||[]).find(q=>x>=q.b[0]-3&&x<=q.b[2]+3&&y>=q.b[1]-2&&y<=q.b[3]+2);
+    if(q)openPop({page:d.p.n,text:q.t,rect:q.b,r:q.l.map(i=>lineRect(d.p,i,0,1e9)),mark:box(d.p.n,q.b),key:autoAt(d.p.n,x,y)},e.clientX,e.clientY);
+  });
+});
+let picking=false;
+function pick(on){picking=on;view.classList.toggle('picking',on);$('#region').setAttribute('aria-pressed',on)}
+function act(kind){
+  if(!sel)return;const s=sel;if(kind==='ask'&&s.m)saveMemo();const base={page:s.page,rect:s.rect,text:s.text||'',region:!!s.region};closePop();getSelection().removeAllRanges();
+  const c=addCard(kind,base);if(kind!=='ask')run(c);
+}
+pop.addEventListener('pointerdown',e=>{if(e.target.id!=='memo')e.preventDefault()});
+pop.addEventListener('click',e=>{const b=e.target.closest('button')?.dataset;if(!b)return;if(b.k)act(b.k);else if(b.c)paint(b.c);else if(b.m==='memo')memoOn();else if(b.m==='key'){const k=sel.key,q=pop.getBoundingClientRect();openMark(k,q.left+q.width/2,q.top-12);memoOn()}else if(b.m==='del')delMark(sel.m)});
+
+/* ---------- 형광펜과 메모 ---------- */
+const lineRect=(p,i,a,b)=>{const l=p.lay.lines[i],n=l.x.length-1;return[p.n,l.x[Math.min(a,n)],+(l.y-.8*l.s).toFixed(1),l.x[Math.min(b,n)],+(l.y+.25*l.s).toFixed(1)]};
+function rangeRects(g){
+  const out=[];
+  for(const p of pages){if(!p.tl||!g.intersectsNode(p.tl))continue;
+    [...p.tl.children].forEach((s,i)=>{if(!g.intersectsNode(s))return;const n=s.firstChild,len=p.lay.lines[i].t.length;
+      const a=g.startContainer===n?g.startOffset:0,b=g.endContainer===n?Math.min(g.endOffset,len):len;
+      if(b>a&&p.lay.lines[i].t.slice(a,b).trim())out.push(lineRect(p,i,a,b))})}
+  return out;
+}
+const inR=(r,x,y,g=1)=>x>=r[0]-g&&x<=r[2]+g&&y>=r[1]-g&&y<=r[3]+g;
+const mineAt=(n,x,y)=>marks.mine.findLast(m=>m.r.some(r=>r[0]===n&&inR(r.slice(1),x,y)));
+const autoAt=(n,x,y)=>autoShown().find(m=>m.r.some(r=>r[0]===n&&inR(r.slice(1),x,y)));
+const hidden=new Set(store.get('hidden',[]));let showAuto=store.get('auto',true);
+const autoShown=()=>showAuto?marks.auto.filter(m=>!hidden.has(m.k)):[];
+function paintMarks(){
+  for(const p of pages){p.ml?.remove();p.ml=null;p.pins?.forEach(x=>x.remove());p.pins=null}
+  const put=(m,cls)=>m.r.forEach(([n,a,b,c,d])=>{const p=pages[n-1];if(!p)return;if(!p.ml){p.ml=el('div','ml');p.tl?p.tl.before(p.ml):p.el.append(p.ml)}
+    const e=el('i',cls);e.style.cssText=`left:${a/p.w*100}%;top:${b/p.h*100}%;width:${(c-a)/p.w*100}%;height:${(d-b)/p.h*100}%`;p.ml.append(e)});
+  const pin=m=>{const n=m.r[0][0],p=pages[n-1],on=m.r.filter(r=>r[0]===n),x=m.region?m.r[0][1]:p?.lay?Math.min(...p.lay.paras.filter(q=>q.b[1]<=m.r[0][4]&&q.b[3]>=m.r[0][2]&&q.b[0]<=m.r[0][3]&&q.b[2]>=m.r[0][1]).map(q=>q.b[0]),m.r[0][1]):Math.min(...on.map(r=>r[1])),y=m.r[0][2];if(!p)return;const b=el('button','pin','M');b.title=m.memo;b.setAttribute('aria-label','메모: '+m.memo);b.style.cssText=`left:max(0px,calc(${x/p.w*100}% - 22px));top:calc(${y/p.h*100}% + ${20*(p.pins||[]).filter(q=>q._x===Math.round(x)&&Math.abs(q._y-y)<10).length}px)`;b._x=Math.round(x);b._y=y;b.onclick=e=>{openMark(m,e.clientX,e.clientY);memoOn()};p.el.append(b);(p.pins??=[]).push(b)};
+  for(const m of marks.mine){put(m,'m-'+m.color+(m.region?' rg':''));
+    if(m.memo)pin(m)}
+  autoShown().forEach(m=>{put(m,'au '+m.k);if(m.memo)pin(m)});cards.forEach(tint);
+  drawMarks();
+}
+const byPlace=(a,b)=>a.r[0][0]-b.r[0][0]||a.r[0][2]-b.r[0][2];
+const plainText=t=>t.replace(/-\s+(?=[a-z])/g,'').replace(/\s+/g,' ');
+function markRow(m,brief){
+  const e=el('div','mk'),c=el('div'),t=el('button','t',m.region?'그림·수식 영역':plainText(m.text)),b=el('div','bt');t.title='논문에서 보기';t.onclick=()=>jump(m);
+  e.append(el('i',m.k||'m-'+m.color));c.append(el('small','',`${m.r[0][0]}쪽 · ${m.k?AUTO[m.k]:'내 형광펜'}`),t);if(m.memo)c.append(el('div','n',m.memo));
+  const w=el('button','',m.memo?'메모 고치기':'메모');w.onclick=()=>memoAt(m);b.append(w);
+  if(!brief){const d=el('button','','지우기');d.onclick=()=>delMark(m);b.append(d)}
+  e.append(c,b);return e;
+}
+/* 목록에서 메모를 누르면 논문의 그 자리로 가서 메모칸을 연다 */
+function memoAt(m){jump(m);const p=pages[m.r[0][0]-1],o=p.el.getBoundingClientRect(),r=m.r[0];openMark(m,o.left+(r[1]+r[3])/2*zoom,o.top+r[4]*zoom);memoOn()}
+let noteSig='';
+function pageHead(p,parts){const t=el('div','pg'),b=el('button','',p?p+'쪽':'논문 전체에 물은 것'),n=p;t.dataset.p=p;if(p){b.title='논문에서 이 쪽으로 가기';b.onclick=()=>go(n)}else b.disabled=true;t.append(b,el('small','',parts.filter(Boolean).join(', ')));return t}
+/* 목록을 지금 읽는 쪽에 맞춘다 */
+function toHere(w){const n=current(),t=[...w.querySelectorAll('.pg')].find(e=>+e.dataset.p>=n);w.scrollTop=pageF===null&&t?t.offsetTop-w.offsetTop:0}
+function drawMarks(){
+  const w=$('#marks'),top=w.scrollTop,on=m=>pageF===null||m.r[0][0]===pageF;w.textContent='';$('[data-t=marks]').textContent='형광펜·메모'+(marks.mine.length?' '+marks.mine.length:'');
+  const l=[...marks.mine,...marks.auto].filter(on).sort((a,b)=>a.r[0][0]-b.r[0][0]||!!a.k-!!b.k||byPlace(a,b)),n=p=>l.filter(m=>m.r[0][0]===p);let p=0;
+  if(!marks.mine.length)w.append(el('p','wait','문단을 누르거나 끌어서 고른 뒤 색을 누르세요. 메모도 붙일 수 있습니다.'));
+  else if(!l.length)w.append(el('p','wait','이 쪽에는 표시한 곳이 없습니다.'));
+  for(const m of l){if(m.r[0][0]!==p){p=m.r[0][0];const k=n(p),own=k.filter(m=>!m.k).length;w.append(pageHead(p,[own&&`내 형광펜 ${own}`,k.length-own&&`핵심 문장 ${k.length-own}`]))}w.append(markRow(m))}
+  if($('#marks').hidden===false)drawStrip();
+  w.scrollTop=top;
+  const s=JSON.stringify(noted().map(m=>[m.id,m.memo,m.color]));if(s!==noteSig){noteSig=s;const y=cardsEl.scrollTop;drawCards(true);cardsEl.scrollTop=y}
+}
+function jump(m){closePop();const [n,,y]=m.r[0];go(n,y);const bs=m.r.map(([p,...b])=>box(p,b,'flash'));setTimeout(()=>bs.forEach(b=>b.remove()),1900)}
+/* 바뀐 내용은 먼저 브라우저에 적어 두고 보낸다. 프로그램이 꺼져 있으면 다시 켜졌을 때 저절로 보낸다 */
+const queue=()=>store.get('unsent',{});
+function sendMark(m,patch,del){
+  const q=queue(),my=m._pdf||pdf,key=my+'|'+m.id,old=q[key];
+  q[key]={pdf:my,mark:{...(del?{}:old?.mark),...patch,id:m.id,k:m.k},delete:!!del,v:uid()};
+  store.set('unsent',q);flushMarks();
+}
+let sending=false,failed=false;
+async function flushMarks(){
+  if(sending)return;sending=true;
+  const skip=new Set();
+  try{for(let e;e=Object.entries(queue()).find(([id])=>!skip.has(id));){
+    const [id,x]=e,r=await post('/api/mark',{pdf:x.pdf,mark:x.mark,delete:x.delete});
+    if(r.status===404){skip.add(id);continue}if(!r.ok)throw 0;   // 못 보낸 것은 버리지 않고 남겨 둔다
+    const n=queue();if(n[id]?.v===x.v){delete n[id];store.set('unsent',n)}}
+    if(skip.size)throw 0;
+    if(failed){failed=false;toast('밀린 형광펜을 저장했습니다.')}
+  }catch{if(!failed){failed=true;toast(`형광펜을 아직 저장하지 못했습니다. ${LAUNCH} 파일을 다시 실행하면 저절로 저장됩니다.`,null,0)}setTimeout(flushMarks,4000)}
+  finally{sending=false}
+}
+function mine(name,d){
+  const m={mine:[],auto:[],spans:[],...d};
+  for(const x of Object.values(queue()))if(x.pdf===name){const l=m[x.mark.k?'auto':'mine'],i=l.findIndex(k=>k.id===x.mark.id);
+    if(x.delete){if(i>=0)l.splice(i,1)}else if(i>=0)l[i]={...l[i],...x.mark};else if(x.mark.r)l.push({...x.mark})}
+  for(const k of [...m.mine,...m.auto])k._pdf=name;return m;
+}
+/* 다른 창에서 고친 형광펜을 가져온다 */
+addEventListener('focus',async()=>{
+  if(!pdf||sel||finding||Object.keys(queue()).length)return;const my=opening;
+  try{const d=mine(pdf,(await(await fetch('/api/doc?pdf='+encodeURIComponent(pdf))).json()).marks);
+    if(my===opening&&!sel&&!Object.keys(queue()).length&&JSON.stringify(d)!==JSON.stringify(marks)){marks=d;at=null;paintMarks();drawKeys()}}catch{}
+});
+let toastT;
+function toast(text,undo,ms=7000,label='되돌리기'){const w=$('#toast');clearTimeout(toastT);w.textContent='';w.append(el('span','',text));
+  const b=el('button','',undo?label:'닫기');b.onclick=()=>{w.classList.remove('on');undo?.()};w.append(b);w.classList.add('on');if(ms)toastT=setTimeout(()=>w.classList.remove('on'),ms)}
+function dots(){pop.querySelectorAll('.dot').forEach(b=>b.setAttribute('aria-pressed',sel?.m?.color===b.dataset.c))}
+function mark(color){
+  const s=sel;if(!s?.r?.length||s.m?.k)return null;
+  s.m??=marks.mine.find(m=>JSON.stringify(m.r)===JSON.stringify(s.r));
+  const fresh=!s.m;if(s.m){s.m.color=color}else{s.m={id:uid(),at:Date.now(),color,text:s.text||'',region:!!s.region,r:s.r,_pdf:pdf};marks.mine.push(s.m)}
+  s.mark?.remove();s.mark=null;getSelection().removeAllRanges();pop.classList.add('saved');
+  store.set('color',color);sendMark(s.m,fresh?{...s.m,_pdf:undefined}:{color});paintMarks();dots();return s.m;
+}
+function paint(color){const fresh=!sel?.m;mark(color);if(fresh)closePop()}
+function memoOn(){if(!sel?.m&&!mark(store.get('color','yellow')))return;if(!pop.classList.contains('memo'))$('#memo').value=sel.m.memo||'';pop.classList.add('memo');const r=pop.getBoundingClientRect();if(r.bottom>innerHeight-8)pop.style.top=Math.max(8,innerHeight-8-r.height)+'px';$('#memo').focus()}
+function saveMemo(){const m=sel?.m,v=$('#memo').value.trim();if(!m||!pop.classList.contains('memo')||v===(m.memo||''))return;m.memo=v;
+  if(m.k&&m._pdf===pdf){const x=marks.auto.find(k=>k.id===m.id);if(!x){marks.auto.push(m);marks.auto.sort(byPlace);drawKeys()}else x.memo=v}
+  sendMark(m,m.k?{...m,_pdf:undefined}:{memo:v});paintMarks()}
+function delMark(m){
+  if(sel?.m===m){if(pop.classList.contains('memo'))m.memo=$('#memo').value.trim();pop.classList.remove('memo');closePop()}
+  const L=m.k?'auto':'mine',what=m.k?'핵심 문장 표시':'형광펜';marks[L]=marks[L].filter(x=>x!==m);sendMark(m,{},true);paintMarks();if(m.k)drawKeys();
+  toast(m.memo?what+'과 메모를 지웠습니다.'.replace('과',m.k?'와':'과'):what+(m.k?'를':'을')+' 지웠습니다.',()=>{sendMark(m,{...m,_pdf:undefined});if(m._pdf===pdf&&!marks[L].some(x=>x.id===m.id)){marks[L].push(m);if(m.k){marks.auto.sort(byPlace);drawKeys()}paintMarks()}});
+}
+function openMark(m,x,y){closePop();const r=m.r.filter(r=>r[0]===m.r[0][0]);openPop({page:m.r[0][0],text:m.text,region:m.region,r:m.r,rect:[Math.min(...r.map(r=>r[1])),Math.min(...r.map(r=>r[2])),Math.max(...r.map(r=>r[3])),Math.max(...r.map(r=>r[4]))],m,key:m.k?null:autoShown().find(k=>k.r.some(a=>m.r.some(b=>a[0]===b[0]&&a[1]<b[3]&&a[3]>b[1]&&a[2]+2<b[4]&&a[4]-2>b[2])))},x,y)}
+$('#memo').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();e.stopPropagation();closePop()}};
+addEventListener('pagehide',()=>saveMemo());
+
+/* ---------- 핵심 문장 ---------- */
+let finding=null;
+const big=()=>marks.spans.length?marks.spans.some(s=>s[1]-s[0]+1<pages.length):false;
+function drawKeys(err){
+  const w=$('#keys'),busyHere=finding?.pdf===pdf;w.textContent='';
+  w.classList.toggle('on',busyHere||!!err||(showAuto&&marks.auto.length>0));$('#keybtn').setAttribute('aria-pressed',busyHere||(showAuto&&marks.auto.length>0));
+  const btn=(t,f,title)=>{const b=el('button','',t);if(title)b.title=title;b.onclick=f;w.append(b);return b};
+  if(busyHere){w.append(el('span','msg',finding.text));btn('멈춤',()=>finding.ac.abort());return}
+  if(err){w.append(el('span','msg err',err.error));btn('다시 시도',find);btn('닫기',()=>drawKeys());return}
+  for(const k in AUTO){const n=marks.auto.filter(m=>m.k===k).length,b=btn(`${AUTO[k]} ${n}`,()=>{hidden.has(k)?hidden.delete(k):hidden.add(k);store.set('hidden',[...hidden]);paintMarks();drawKeys()},'눌러서 켜고 끄기');b.className='f '+k;b.setAttribute('aria-pressed',!hidden.has(k))}
+  btn('‹ 이전',()=>step(-1));btn('다음 ›',()=>step(1));
+  btn('찾기 설정',()=>openKeyset(),'얼마나 촘촘하게, 무엇을 찾을지 정하기');
+}
+const keyopt=()=>({level:'mid',wish:'',...store.get('keyopt',{})});
+function openKeyset(){
+  const o=keyopt(),w=$('#keyset'),book=big()||sizes.length>60,n=current();if(w.classList.contains('on'))return closeKeyset();w.classList.add('on');
+  w.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===o.level));$('#wish').value=o.wish;$('#addrow').hidden=!marks.auto.length;$('#add').checked=false;
+  $('#keynote').textContent=[book&&`긴 문서라 지금 쪽(${n}쪽)부터 16쪽만 봅니다.`,marks.auto.length&&`새로 고르면 메모 없는 ${marks.auto.filter(m=>!m.memo).length}개는 바뀌고, 메모를 단 문장은 남습니다.`].filter(Boolean).join(' ');$('#wish').focus();
+}
+$('#keyset').onclick=e=>{const l=e.target.dataset.l;if(l)$('#keyset').querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
+function closeKeyset(){const w=$('#keyset');if(w.classList.contains('on'))store.set('keyopt',{level:w.querySelector('[aria-pressed=true]').dataset.l,wish:$('#wish').value.trim()});w.classList.remove('on')}
+$('#keyx').onclick=closeKeyset;
+$('#keyset').onsubmit=e=>{e.preventDefault();closeKeyset();find($('#add').checked)};
+let at=null;
+function step(d){const l=autoShown();if(!l.length)return;const top=view.scrollTop+100,pos=m=>pages[m.r[0][0]-1].el.offsetTop+m.r[0][2]*zoom;
+  let i=at&&l.includes(at)&&Math.abs(pos(at)-top)<view.clientHeight*.7?l.indexOf(at)+d:d>0?l.findIndex(m=>pos(m)>top+2):l.findLastIndex(m=>pos(m)<top-2);
+  if(i<0||i>=l.length)return toast(d>0?'마지막 핵심 문장입니다.':'첫 핵심 문장입니다.',null,2500);at=l[i];jump(at)}
+let lastAdd=false;
+/* 찾기 전의 핵심 문장으로 되돌린다. 그사이에 단 메모는 남긴다 */
+async function putBack(my,was){
+  if(pdf===my)closePop();const now=pdf===my?marks.auto:mine(my,(await(await fetch('/api/doc?pdf='+encodeURIComponent(my))).json()).marks).auto,memo=now.filter(m=>m.memo),auto=[...was.auto.filter(m=>!memo.some(x=>x.id===m.id)),...memo].sort(byPlace);
+  try{const r=await post('/api/auto',{pdf:my,auto:auto.map(m=>({...m,_pdf:undefined})),spans:was.spans});if(!r.ok)throw 0}catch{return toast('되돌리지 못했습니다. 뷰어 프로그램이 켜져 있는지 확인해 주세요.',()=>putBack(my,was),0)}
+  if(pdf===my){marks.auto=auto;marks.spans=was.spans;at=null;paintMarks();drawKeys()}
+}
+async function find(add){
+  if(finding)return;if(typeof add==='boolean')lastAdd=add;add=lastAdd;const my=pdf,ac=new AbortController(),got=[];let fail=null,done=false,held=false,was;
+  finding={pdf:my,ac,text:'핵심 문장을 고르는 중'};const t0=Date.now(),tick=()=>{finding.text=`핵심 문장을 고르는 중 ${Math.round((Date.now()-t0)/1000)}초`+(got.length?`, ${got.length}개`:'');if(pdf===my)drawKeys()};tick();const iv=setInterval(tick,1000);
+  try{
+    await slot(ac.signal);held=true;
+    was={auto:marks.auto,spans:marks.spans};const r=await post('/api/ask',{kind:'highlight',pdf:my,page:current(),model:$('#model').value,...keyopt(),add},{signal:ac.signal});
+    if(!r.ok)throw new Error((await r.json()).error);
+    await events(r,d=>{if(d.h)got.push(d.h);if(d.error)fail=d;if(d.done)done=true});
+    if(!done&&!fail)fail={error:'중간에 끊겼습니다.'};
+  }catch(e){fail=failure(e)}
+  clearInterval(iv);if(held)release();finding=null;
+  if(done){const m=(await(await fetch('/api/doc?pdf='+encodeURIComponent(my))).json()).marks;if(pdf===my){const k=mine(my,m);marks.auto=k.auto;marks.spans=k.spans;at=null;showAuto=true;store.set('auto',true);paintMarks()}
+    if(was.auto.length)toast(`핵심 문장을 ${add?'더했습니다':'새로 골랐습니다'}.`,()=>putBack(my,was),20000)}
+  if(pdf===my)drawKeys(fail?.stopped?null:fail);
+}
+$('#keybtn').onclick=()=>{if(finding)return finding.pdf===pdf?null:alert('다른 논문의 핵심 문장을 고르는 중입니다. 끝나면 다시 눌러 주세요.');if(!marks.auto.length)return openKeyset();showAuto=!showAuto;store.set('auto',showAuto);paintMarks();drawKeys()};
+
+/* ---------- 인용 미리보기 ---------- */
+const citeAt=(p,x,y)=>refs&&(p.lay?.cites||[]).find(c=>c.r.some(r=>inR(r,x,y)));
+function openRef(c,x,y){
+  closePop();const w=$('#ref');w.textContent='';w.scrollTop=0;
+  for(const k of c.k){const r=refs[k];if(!r)continue;const d=el('div');d.append(el('b','',`[${k}] ${r.title||r.text.slice(0,120)}`));if(r.title)d.append(el('p','',r.text.length>330?r.text.slice(0,130)+' … '+r.text.slice(-170):r.text));
+    const a=(t,h)=>{const l=el('a','',t);l.href=h;l.target='_blank';l.rel='noopener noreferrer';d.append(l)};
+    if(r.arxiv)a('arXiv에서 열기','https://arxiv.org/abs/'+r.arxiv);a('Google Scholar에서 찾기','https://scholar.google.com/scholar?q='+encodeURIComponent(r.title||r.text.slice(0,200)));w.append(d)}
+  w.classList.add('on');const h=w.offsetHeight;w.style.left=Math.max(8,Math.min(innerWidth-w.offsetWidth-8,x-60))+'px';w.style.top=(y+h+22>innerHeight?Math.max(8,y-h-14):y+14)+'px';
+}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#ref,#pop,#view'))closePop()});
+
+/* ---------- 오른쪽 탭 ---------- */
+function tab(t){for(const b of document.querySelectorAll('#tabs [data-t]'))b.setAttribute('aria-selected',b.dataset.t===t);cardsEl.hidden=t!=='cards';const was=$('#marks').hidden;$('#marks').hidden=t!=='marks';if(was!==$('#marks').hidden&&pdf){drawStrip();if(was)toHere($('#marks'))}}
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};
+
+/* 주석을 넣은 PDF 사본. 아직 못 보낸 메모가 있으면 다 보낸 뒤에 만든다 */
+$('#export').onclick=async()=>{
+  const b=$('#export'),my=pdf;if(!my||b.disabled)return;closePop();b.disabled=true;b.textContent='만드는 중…';
+  try{
+    const wait=()=>Object.values(queue()).some(x=>x.pdf===my)||[...late.values()].some(x=>(x.c._pdf||pdf)===my);for(let i=0;wait()&&i<20;i++)await new Promise(r=>setTimeout(r,150));
+    if(wait())throw new Error('아직 저장하지 못한 기록이 있어서 내보내지 않았습니다.');
+    const r=await post('/api/export',{pdf:my}),d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'');
+    const busy=[...live.values()].some(x=>x.c._pdf===my);
+    if(d.empty)toast('이 논문에는 아직 내보낼 표시나 번역이 없습니다.');
+    else toast(`${d.file}로 저장했습니다. 형광펜 ${d.mine}, 핵심 문장 ${d.auto}, 메모 ${d.memo}, 번역·질문 ${d.cards}개가 들어갔습니다.${d.bad?` 기록이 깨진 ${d.bad}개는 넣지 못했습니다.`:''}${busy?' 지금 쓰는 중인 답은 빠졌습니다.':''}`,()=>post('/api/reveal',{file:d.file}),20000,'폴더 열기');
+  }catch(e){toast('PDF 사본을 만들지 못했습니다. '+(e instanceof TypeError?failure(e).error:e.message),null,0)}
+  finally{b.disabled=false;b.textContent='PDF로 내보내기'}
+};
+
+/* ---------- 카드 ---------- */
+const live=new Map();
+let pageF=null;                                   // 골라 보는 쪽. null이면 모두, 0이면 논문 전체에 물은 것
+const cardPage=c=>c.page||0,noted=()=>[...marks.mine,...marks.auto].filter(m=>m.memo);
+function drawStrip(){
+  const w=$('#strip'),n=new Map(),add=p=>n.set(p,(n.get(p)||0)+1);w.textContent='';if($('#marks').hidden){cards.forEach(c=>add(cardPage(c)));noted().forEach(m=>add(m.r[0][0]))}else[...marks.mine,...marks.auto].forEach(m=>add(m.r[0][0]));
+  if(!n.size){pageF=null;return}
+  if(pageF!==null&&!n.has(pageF))n.set(pageF,0);
+  const chip=(t,k,v)=>{const b=el('button','',t);b.dataset.p=v??'';b.setAttribute('aria-pressed',pageF===v);if(k)b.append(el('small','',k));b.onclick=()=>{pageF=v;if(v&&current()!==v)go(v);drawCards();drawMarks();toHere(cardsEl);toHere($('#marks'))};w.append(b)};
+  chip('모두',0,null);[...n.keys()].filter(Boolean).sort((a,b)=>a-b).forEach(p=>chip(p+'쪽',n.get(p),p));if(n.has(0))chip('논문 질문',n.get(0),0);curChip();
+}
+function curChip(){const w=$('#strip');for(const b of w.children){const on=+b.dataset.p===curN&&b.dataset.p!=='';b.classList.toggle('cur',on);if(on)w.scrollTop=b.offsetTop-w.offsetTop-30}}
+/* 그림 설명의 테두리: 답 맨 앞의 BOX 줄을 읽어 그림 위에 번호 네모를 그린다 */
+const BOXES=/^[ \t]*BOX\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)[ \t]+(.+)$/gm,noBox=t=>t.replace(/^[ \t`]*BOX\b.*(\n|$)/gm,'').replace(/^\s+/,''),HUE=['#c43a1e','#1f5fc4','#1c7a3f','#8a3fb0','#a86400','#0c7a86','#b8326f','#4d5a62'],hue=n=>HUE[(n-1)%HUE.length];
+function readBoxes(t,c,size){
+  const [x0,y0,x1,y1]=c.rect,cl=v=>Math.min(1,Math.max(0,v)),out=[];
+  for(const m of t.matchAll(BOXES)){const [a,b,d,e]=[m[2]/size[0],m[3]/size[1],m[4]/size[0],m[5]/size[1]].map(cl);if(d-a<.01||e-b<.01)continue;out.push({n:+m[1],name:m[6].trim(),r:[a,b,d,e].map((v,i)=>+(i%2?y0+v*(y1-y0):x0+v*(x1-x0)).toFixed(1))})}
+  return out;
+}
+function boxEls(c,at){
+  return (c.hide?[]:c.boxes||[]).map(b=>{const e=el('div',b.r[3]-b.r[1]<24||b.r[2]-b.r[0]<24?'bx out':'bx'),k=el('b','',b.n),[l,t,w,h]=at(b.r);e.style.cssText=`--b:${hue(b.n)};left:${l*100}%;top:${t*100}%;width:${w*100}%;height:${h*100}%`;e.dataset.b=c.id+'/'+b.n;k.title=b.name;k.onclick=v=>{v.stopPropagation();pickBox(c,b.n)};e.append(k);return e});
+}
+function pickBox(c,n){
+  document.querySelectorAll('.bx.on').forEach(e=>e.classList.remove('on'));document.querySelectorAll(`[data-b="${c.id}/${n}"]`).forEach(e=>e.classList.add('on'));
+  if(pageF!==null&&pageF!==c.page){pageF=null;drawCards(true)}tab('cards');if(c._el.classList.contains('fold'))fold(c,true);
+  [...c._el.querySelectorAll('.num')].find(e=>+e.textContent===n)?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function paintBoxes(){
+  view.querySelectorAll('.bx').forEach(e=>e.remove());
+  const seen=[],hit=(a,b)=>a.page===b.page&&a.rect[0]<b.rect[2]&&a.rect[2]>b.rect[0]&&a.rect[1]<b.rect[3]&&a.rect[3]>b.rect[1];
+  for(const c of cards.filter(c=>c.boxes&&!c.hide).sort((a,b)=>(b._top||b.at)-(a._top||a.at))){const p=pages[c.page-1];if(!p||seen.some(s=>hit(s,c)))continue;seen.push(c);p.el.append(...boxEls(c,([a,b,d,e])=>[a/p.w,b/p.h,(d-a)/p.w,(e-b)/p.h]))}
+}
+function shotBoxes(c){
+  const s=c._el?.querySelector('.shot');if(!s)return;s.querySelectorAll('.bx').forEach(e=>e.remove());const [x,y,X,Y]=c.rect;s.append(...boxEls(c,([a,b,d,e])=>[(a-x)/(X-x),(b-y)/(Y-y),(d-a)/(X-x),(e-b)/(Y-y)]));
+  const t=c._el.querySelector('.tb');t.hidden=!c.boxes?.length;t.textContent=c.hide?'테두리 켜기':'테두리 끄기';
+}
+/* 답 속의 '1. 이름' 번호를 그림의 네모와 같은 색 표로 바꾼다 */
+function numTags(c,a){if(!c.boxes?.length)return;for(const s of a.querySelectorAll('strong')){const m=s.textContent.match(/^\s*(\d+)[.)]?\s+/),b=m&&c.boxes.find(b=>b.n===+m[1]);if(!b||s.firstChild.nodeType!==3||s.querySelector('.num'))continue;s.firstChild.data=s.firstChild.data.slice(m[0].length);const k=el('span','num',b.n);k.style.setProperty('--b',hue(b.n));k.title='그림에서 보기';k.onclick=()=>{pickBox(c,b.n);go(c.page,b.r[1])};s.prepend(k)}}
+async function events(r,on){const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';for(;;){const {value,done}=await rd.read();if(done)return;buf+=value;let i;while((i=buf.indexOf('\n'))>=0){on(JSON.parse(buf.slice(0,i)));buf=buf.slice(i+1)}}}
+const failure=e=>e.name==='AbortError'?{error:'멈췄습니다.',stopped:true}:{error:e instanceof TypeError?`뷰어 프로그램이 꺼진 것 같습니다. ${LAUNCH} 파일을 다시 실행해 주세요.`:e.message};
+/* 한 번에 세 개까지만 부른다. 더 부르면 브라우저 연결이 모자라 쪽 그림까지 멈춘다 */
+let busy=0;const line=[];
+function slot(sig){if(busy<3){busy++;return Promise.resolve()}return new Promise((ok,no)=>{const w=()=>{busy++;ok()};line.push(w);sig.addEventListener('abort',()=>{const i=line.indexOf(w);if(i>=0){line.splice(i,1);no(new DOMException('','AbortError'))}})})}
+function release(){busy--;line.shift()?.()}
+function addCard(kind,base){tab('cards');const c={id:uid(),kind,at:Date.now(),model:$('#model').value,turns:[],...base};c._pdf=pdf;c._open=true;cards.push(c);if(pageF!==null)pageF=cardPage(c);drawCards(true);drawMarks();c._el.scrollIntoView({block:'start'});if(kind==='ask'&&!base.auto)c._el.querySelector('input')?.focus();return c}
+const late=new Map();let pushing=false;
+function save(c,del){late.set(c.id,{c,del:!!del});pushCards()}
+async function pushCards(){
+  if(pushing)return;pushing=true;const skip=new Set();
+  try{for(let e;e=[...late].find(([id])=>!skip.has(id));){
+    const [id,x]=e,{_el,_pdf,_open,_gone,_body,_note,_top,...card}=x.c,r=await post('/api/card',{pdf:x.c._pdf||pdf,card,delete:x.del});
+    if(!r.ok){skip.add(id);note(x.c);continue}
+    if(late.get(id)===x)late.delete(id);if(x.c._note){x.c._note.remove();x.c._note=null}}
+    if(skip.size)throw 0;
+  }catch{for(const x of late.values())note(x.c);setTimeout(pushCards,4000)}finally{pushing=false}
+}
+function note(c){if(!c._el||c._note)return;c._note=el('div','err',`이 기록을 아직 저장하지 못했습니다. ${LAUNCH} 파일을 다시 실행하고 이 창을 그대로 두면 저절로 저장됩니다.`);c._el.append(c._note)}
+addEventListener('beforeunload',e=>{if(late.size)e.preventDefault()});
+function fold(c,open){c._open=open;c._el.classList.toggle('fold',!open);c._el.querySelector('.fd').setAttribute('aria-expanded',open);if(!open)sumUp(c)}
+function sumUp(c){const q=c.turns.find(t=>t.role==='user')?.text,a=c.turns.find(t=>t.role==='assistant')?.text||'';c._el.querySelector('.sum').textContent=c.kind==='ask'&&q?q:c.text&&c.kind!=='math'?plainText(c.text).slice(0,160):a.replace(/[*#$`|]/g,'').replace(/\s+/g,' ').slice(0,160)||(live.has(c.id)?'쓰는 중…':'(답 없음)')}
+function cardEl(c){
+  const e=c._el=el('section','card'),top=el('div','top'),fd=el('button','fd');fd.append(el('span','kind',KIND[c.kind]));fd.title='접기·펼치기';const flip=()=>{const o=e.classList.contains('fold');fold(c,o);if(o&&c.boxes){c._top=Date.now();paintBoxes()}};fd.onclick=flip;top.append(fd);
+  if(c.page){const g=el('button','go',`${c.page}쪽`);g.title='논문에서 이 자리로 가기';g.onclick=()=>{go(c.page,c.rect?.[1]||0);if(c.rect){const b=box(c.page,c.rect,'flash');setTimeout(()=>b.remove(),1900)}};top.append(g)}
+  else if(c.at_page){const g=el('button','go',`${c.at_page}쪽에서 물음`);g.onclick=()=>go(c.at_page);top.append(g)}
+  const cp=el('button','x','복사');cp.onclick=async()=>{await navigator.clipboard.writeText(c.turns.filter(t=>t.role==='assistant').map(t=>noTag(t.text)).join('\n\n'));cp.textContent='복사됨';setTimeout(()=>cp.textContent='복사',1200)};
+  const rm=el('button','','삭제');rm.onclick=()=>{if(rm.dataset.sure){c._gone=true;live.get(c.id)?.ac.abort();cards=cards.filter(k=>k!==c);e.remove();save(c,true);drawCards(true);drawMarks()}else{rm.dataset.sure=1;rm.textContent='정말 삭제';setTimeout(()=>{delete rm.dataset.sure;rm.textContent='삭제'},2500)}};
+  const tb=el('button','tb');tb.hidden=true;tb.onclick=()=>{c.hide=!c.hide;c._top=Date.now();shotBoxes(c);paintBoxes();save(c)};
+  top.append(cp,tb,rm);e.append(top);const sm=el('div','sum');sm.onclick=flip;e.append(sm);
+  if(c.region){const d=el('div','shot'),i=new Image();i.alt='선택한 영역';i.src=crop(c);d.append(i);e.append(d)}
+  else if(c.text){const s=el('div','src',c.text.replace(/-\n(?=[a-z])/g,'').replace(/\s*\n\s*/g,' '));s.title='눌러서 원문 펼치기';s.onclick=()=>s.classList.toggle('open');e.append(s)}
+  const body=c._body=el('div');e.append(body);
+  for(const t of c.turns)body.append(turnEl(t,c));
+  const f=el('form','follow'),inp=el('input');inp.placeholder=c.turns.length?'이어서 묻기':'이 부분에 대해 묻기';inp.setAttribute('aria-label',inp.placeholder);
+  f.append(inp,el('button','act','묻기'));f.lastChild.style.margin=0;
+  f.onsubmit=v=>{v.preventDefault();const q=inp.value.trim();if(!q||live.has(c.id))return;inp.value='';inp.placeholder='이어서 묻기';run(c,q)};
+  e.append(f);if(c.region)shotBoxes(c);tint(c);return e;
+}
+const crop=c=>`/api/crop?pdf=${encodeURIComponent(c._pdf||pdf)}&n=${c.page}&r=${c.rect.join(',')}`;
+/* ---------- 번역문에도 원문과 같은 표시 ---------- */
+/* 번역 문장 앞의 ⟦번호⟧는 원문 몇 번째 문장인지를 뜻한다(t.src). 화면에는 보이지 않게 하고 문장마다 묶어 둔다 */
+const TAG=/⟦([\d,\s]*)⟧[ \t]?/g,noTag=t=>t.replace(TAG,'').replace(/⟦[\d,\s]*$/,'');
+function linkSents(a,t){
+  let now='';const wrap=n=>{const s=el('span');s.dataset.s=now;n.replaceWith(s);s.append(n)};
+  const walk=p=>{for(const n of [...p.childNodes]){
+    if(n.nodeType===3){let at=0;const f=document.createDocumentFragment(),add=x=>{const m=x.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!now||!m[2])return f.append(x);const s=el('span','',m[2]);s.dataset.s=now;f.append(m[1],s,m[3])};
+      for(const m of n.data.matchAll(TAG)){add(n.data.slice(at,m.index));now=m[1].replace(/\s/g,'');at=m.index+m[0].length}add(n.data.slice(at));n.replaceWith(f)}
+    else if(/^(P|LI|UL|OL|H4|TABLE|TBODY|TR|TD|TH)$/.test(n.tagName)||/⟦/.test(n.textContent))walk(n);
+    else if(now&&n.tagName!=='BR'&&n.tagName!=='PRE')wrap(n)}};
+  walk(a);
+}
+const norm=t=>t.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+/* 쪽 안에서 이 표시가 몇 번째 글자에서 시작하는지. 같은 말이 여러 번 나올 때만 쓴다 */
+function charPos(p,[,x0,y0,,y1],head){
+  let all='',pos=-1;for(const l of p.lay?.lines||[]){const y=(y0+y1)/2;if(pos<0&&y>=l.b[1]&&y<=l.b[3]&&x0>=l.b[0]-2&&x0<=l.b[2]){const k=l.x.findIndex(x=>x>=x0-1);pos=(all+norm(l.t.slice(0,Math.max(0,k)))).length}all+=norm(l.t)}
+  const s=all.indexOf(head.slice(0,40));return pos<0||s<0?null:pos-s;
+}
+/* 표시한 글이 번역한 원문의 몇 번째 문장들에 걸치는지 */
+function hitSents(m,c,S){
+  const k=norm(m.text||''),{full,at}=S;if(!k)return[];let a=full.indexOf(k),b=a+k.length;
+  if(a>=0&&full.indexOf(k,a+1)>=0){const r=m.r.find(r=>r[0]===c.page),want=r&&charPos(pages[c.page-1],r,full);if(want!=null)for(let i=a;i>=0;i=full.indexOf(k,i+1))if(Math.abs(i-want)<Math.abs(a-want))a=i;b=a+k.length}
+  if(a<0){if(k.includes(full)){a=0;b=full.length}else{
+    const n=Math.min(k.length,full.length);for(let i=n;i>=12&&a<0;i--)if(full.startsWith(k.slice(-i))){a=0;b=i}else if(full.endsWith(k.slice(0,i))){b=full.length;a=b-i}}}
+  if(a<0)return at.flatMap(([x,y],i)=>y-x>=12&&k.includes(full.slice(x,y))?[i+1]:[]);
+  return at.flatMap(([x,y],i)=>{const o=Math.min(y,b)-Math.max(x,a);return o>0&&(o>=15||o*2>=y-x||o===k.length)?[i+1]:[]});
+}
+const sentPos=new WeakMap();
+function tint(c){
+  if(!c._el||!c.page||c._pdf!==pdf)return;const t=c.turns.find(t=>t.src);if(!t)return;
+  let S=sentPos.get(t);if(!S){let full='';const at=t.src.map(x=>{const a=full.length;full+=norm(x);return[a,full.length]});sentPos.set(t,S={full,at})}
+  const cls=new Map(),near=m=>!m.region&&m.r.some(r=>r[0]===c.page||r[0]===c.page+1);
+  for(const m of autoShown())if(near(m))for(const i of hitSents(m,c,S))cls.set(i,['au',m.k]);
+  for(const m of marks.mine)if(near(m))for(const i of hitSents(m,c,S))cls.set(i,[...(cls.get(i)||[]).filter(x=>!x.startsWith('m-')),'m-'+m.color]);
+  for(const e of c._el.querySelectorAll('[data-s]'))e.className=(e.dataset.s.split(',').map(i=>cls.get(+i)).find(Boolean)||[]).join(' ');
+}
+const modelName=m=>m.replace(/^claude-/,'').replace(/-\d{8}$/,'').replace(/^(\w)(\w*)-(\d+)-?(\d*).*$/,(_,a,b,x,y)=>a.toUpperCase()+b+' '+x+(y?'.'+y:''));
+function turnEl(t,c){if(t.role==='user')return el('div','q',t.text);const w=el('div'),info=[t.scope,t.model&&modelName(t.model)].filter(Boolean).join(' · ');if(info)w.append(el('div','scope',info));const a=el('div','a');a.innerHTML=md(t.text);if(t.src)linkSents(a,t);if(c)numTags(c,a);w.append(a);return w}
+function drawCards(keep){
+  const y=cardsEl.scrollTop,w=document.createDocumentFragment(),f=cardsEl.contains(document.activeElement)&&document.activeElement,at=f&&[f.selectionStart,f.selectionEnd];drawStrip();cardsEl.textContent='';paintBoxes();
+  if(!cards.length&&!noted().length){const d=el('div');d.id='empty';d.innerHTML='<b>논문에서 궁금한 곳을 골라 보세요.</b><ul><li>문단을 <b>한 번 누르면</b> 그 문단이 통째로 잡힙니다.</li><li>일부만 보려면 <b>끌어서</b> 고릅니다.</li><li><b>수식 풀이</b>는 기호를 하나씩 읽는 법과 뜻으로 풀어 줍니다.</li><li>고른 뒤 색을 누르면 <b>형광펜</b>, 메모를 누르면 메모가 붙습니다.</li><li>본문의 <b>[7]</b> 같은 인용 번호를 누르면 어떤 논문인지 보여 줍니다.</li><li><b>핵심 표시</b>를 누르면 중요한 문장을 찾아 칠합니다.</li><li>그림, 표, 수식은 위의 <b>그림·수식 선택</b>을 누르고 네모를 그립니다. 그림을 <b>설명</b>하면 부분마다 번호 테두리가 생깁니다.</li></ul>번역과 설명은 여기에 쪽별로 모이고 논문마다 저장됩니다.';cardsEl.append(d);return}
+  const by=new Map(),put=(p,k,v)=>{if(pageF!==null&&pageF!==p)return;if(!by.has(p))by.set(p,{m:[],c:[]});by.get(p)[k].push(v)};
+  noted().sort(byPlace).forEach(m=>put(m.r[0][0],'m',m));cards.forEach(c=>{c._pdf??=pdf;put(cardPage(c),'c',c)});
+  for(const p of [...by.keys()].sort((a,b)=>(a||1e9)-(b||1e9))){
+    const g=by.get(p);w.append(pageHead(p,[g.c.length&&`번역·질문 ${g.c.length}`,g.m.length&&`메모 ${g.m.length}`]));g.m.forEach(m=>w.append(markRow(m,true)));
+    for(const c of g.c){if(!c._el)cardEl(c);const o=c._open;fold(c,o??(pageF!==null||live.has(c.id)));c._open=o;w.append(c._el)}}
+  if(!by.size)w.append(el('p','wait','이 쪽에는 번역이나 질문이 아직 없습니다.'));
+  cardsEl.append(w);if(f&&f.isConnected){f.focus({preventScroll:true});if(at[0]!=null)f.setSelectionRange(...at)}
+  if(keep)cardsEl.scrollTop=y;else toHere(cardsEl)
+}
+async function run(c,question){
+  const kind=question?'ask':c.kind,body=c._body,my=c._pdf;
+  const before=c.turns.slice();let qel;if(question){c.turns.push({role:'user',text:question});body.append(qel=turnEl(c.turns.at(-1)));fold(c,true)}
+  const box=el('div'),wait=el('div','wait'),a=el('div','a'),stop=el('button','act','멈춤');box.append(wait,a,stop);body.append(box);
+  const ac=new AbortController();live.set(c.id,{ac,c});stop.onclick=()=>ac.abort();
+  let t0=Date.now(),queued=true;const tick=()=>wait.textContent=queued?'앞의 답을 기다리는 중':`${kind==='translate'?'번역하는':kind==='explain'?'설명을 쓰는':kind==='math'?'수식을 푸는':'답을 쓰는'} 중 ${Math.round((Date.now()-t0)/1000)}초`;tick();const iv=setInterval(tick,1000);
+  let used='',txt='',held=false,scope='',fail=null,done=false,raf=0;
+  let img=null,src=null;const paintA=()=>{raf=0;const b=()=>c._el.getBoundingClientRect(),P=cardsEl.getBoundingClientRect(),n=b().bottom<=P.bottom+80&&b().height<P.height-60;a.innerHTML=md(noTag(noBox(txt)));if(n&&b().bottom>P.bottom)cardsEl.scrollTop+=b().bottom-P.bottom};
+  try{
+    await slot(ac.signal);queued=false;held=true;t0=Date.now();tick();
+    const r=await post('/api/ask',{kind,pdf:my,page:c.page||c.at_page,text:c.text,region:c.region?c.rect:null,turns:before,question,model:$('#model').value},{signal:ac.signal});
+    if(!r.ok)throw new Error((await r.json()).error);
+    await events(r,d=>{if(d.t){txt+=d.t;raf||=requestAnimationFrame(paintA)}if(d.img)img=d.img;if(d.src)src=d.src;if(d.scope)scope=d.scope;if(d.model)used=d.model;if(d.error)fail=d;if(d.done)done=true});
+    if(!done&&!fail)fail={error:'답이 중간에 끊겼습니다.'};
+  }catch(e){fail=failure(e)}
+  clearInterval(iv);cancelAnimationFrame(raf);live.delete(c.id);if(held)release();box.textContent='';
+  if(c._gone)return;
+  if(txt&&img){const b=readBoxes(txt,c,img);if(b.length){c.boxes=b;c.hide=false}txt=noBox(txt)}
+  if(txt){const t={role:'assistant',text:txt+(fail?'\n\n(여기서 끊김)':'')};if(scope)t.scope=scope;if(used)t.model=used;if(src)t.src=src;c.turns.push(t);box.append(turnEl(t,c));tint(c);if(c.region){shotBoxes(c);if(c._pdf===pdf)paintBoxes()}save(c)}
+  else if(question)c.turns=before;
+  sumUp(c);
+  if(fail&&!(txt&&fail.stopped)){
+    const er=el('div','err',fail.error+'\n');
+    if(!txt){const b=el('button','','다시 시도');b.onclick=()=>{box.remove();qel?.remove();run(c,question)};er.append(b)}
+    box.append(er)}
+}
+
+/* ---------- 버튼과 단축키 ---------- */
+$('#file').onchange=e=>open(e.target.value);
+$('#prev').onclick=()=>go(current()-1);$('#next').onclick=()=>go(current()+1);
+$('#pg').onchange=e=>{go(parseInt(e.target.value)||1);e.target.blur()};
+$('#in').onclick=()=>setZoom(zoom*1.15);$('#out').onclick=()=>setZoom(zoom/1.15);$('#fit').onclick=()=>setZoom(fitZoom());
+$('#region').onclick=()=>pick(!picking);
+$('#model').value=store.get('model','opus');$('#model').onchange=e=>store.set('model',e.target.value);
+$('#whole').onclick=async()=>{const n=current(),p=pages[n-1];await layOf(p);
+  const text=p.lay.paras.map(q=>q.t).join('\n\n');if(!text.trim())return alert('이 쪽에는 읽을 수 있는 글자가 없습니다. 그림·수식 선택으로 네모를 그려서 번역해 주세요.');run(addCard('translate',{page:n,text,rect:null}))};
+const ask=$('#ask');ask.oninput=()=>{ask.style.height='auto';ask.style.height=ask.scrollHeight+2+'px'};
+ask.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#askbar').requestSubmit()}};
+$('#askbar').onsubmit=e=>{e.preventDefault();const q=ask.value.trim();if(!q||!pdf)return;ask.value='';ask.oninput();run(addCard('ask',{at_page:current(),auto:true}),q)};
+/* 맥 트랙패드로 벌리면 작은 값이 아주 자주 오므로 모아서 한 번에 바꾼다 */
+let pinch=1,pinchT=0;
+view.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();pinch*=Math.min(1.1,Math.max(1/1.1,Math.exp(-e.deltaY*.01)));pinchT||=setTimeout(()=>{const z=zoom*pinch;pinch=1;pinchT=0;setZoom(z)},60)},{passive:false});
+addEventListener('keydown',e=>{
+  if($('#help').open)return;
+  if(e.key==='Escape'){closeKeyset();closePop();pick(false);return}
+  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+  const k={KeyT:'translate',KeyE:'explain',KeyF:'math',KeyQ:'ask'}[e.code];
+  if(k&&sel){e.preventDefault();act(k)}else if(e.code==='KeyH'&&sel){e.preventDefault();paint(store.get('color','yellow'))}else if(e.code==='KeyM'&&sel){e.preventDefault();memoOn()}else if(e.code==='KeyR'){e.preventDefault();pick(!picking)}
+});
+const split=$('#split'),side=w=>{w=Math.min(innerWidth-360,Math.max(300,w));document.body.style.setProperty('--side',w+'px');return w};
+const fit=()=>{const w=store.get('side',Math.round(innerWidth*.36));side(innerWidth<1200?Math.min(w,innerWidth*.42):w)};fit();addEventListener('resize',fit);
+split.onpointerdown=e=>{split.setPointerCapture(e.pointerId);split.onpointermove=m=>store.set('side',side(innerWidth-m.clientX-3))};split.onpointerup=()=>split.onpointermove=null;
+
+/* 도움말. 새 버전을 낼 때 NEWS 맨 앞에 한 칸을 더한다 */
+const NEWS=[
+[5,'2026-12-24',['도움말: 쓰는 법과 버전별 업데이트를 프로그램 안에서 볼 수 있습니다.','화면 문구와 답의 말투를 "합니다"체로 바꿨습니다.']],
+[4,'2026-12-24',['PDF로 내보내기: 형광펜, 핵심 문장, 메모, 번역·설명을 넣은 사본을 만듭니다. 원본은 바뀌지 않습니다.','번역문에도 같은 표시: 원문의 핵심 문장 밑줄과 형광펜이 번역문에도 같은 색으로 나옵니다.'],['버전 3까지 해 둔 번역은 다시 번역해야 표시가 나옵니다.']],
+[3,'2026-12-24',['핵심 문장에 메모를 달 수 있습니다.','핵심 문장을 적게, 보통, 촘촘하게 찾고 직접 부탁도 적을 수 있습니다.','번역·질문과 형광펜·메모를 쪽별로 모아 봅니다.','수식 풀이: 기호마다 읽는 법과 뜻을 풀어 줍니다.','그림 설명에 번호 테두리가 생깁니다.'],['핵심 문장을 찾는 동안 쓴 메모가 사라질 수 있던 문제를 고쳤습니다.','저장하지 못한 번역·설명을 뷰어를 다시 켰을 때 저절로 저장합니다.']],
+[2,'2026-12-24',['핵심 표시: 새로운 점, 방법, 결과 문장을 색으로 칠합니다.','인용 미리보기: 본문의 [7]을 누르면 논문 제목과 링크가 뜹니다.','형광펜과 메모.','맥에서도 쓸 수 있습니다.'],['Opus 모델을 5.6으로 바꿨습니다.']],
+[1,'2026-12-24',['문단 번역, 설명, 질문.','그림·표·수식을 네모로 골라 물어보기.','쪽 통째로 번역, 논문 전체에 질문.','답을 논문마다 저장.']]];
+const help=$('#help'),helpTab=t=>{help.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-selected',b.dataset.h===t));help.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t)};
+{const w=help.querySelector('[data-p=news]'),list=(t,a)=>{if(!a)return;if(t)w.append(el('h3','',t));const u=el('ul');a.forEach(x=>u.append(el('li','',x)));w.append(u)};
+NEWS.forEach(([v,d,a,b],i)=>{const h=el('h2','','버전 '+v);h.append(el('small','',d+(i?'':' · 지금 버전')));w.append(h);list(b&&'새 기능',a);list('바뀐 점',b)})}
+$('#helpbtn').onclick=()=>{closeKeyset();closePop();pick(false);help.showModal()};$('#helpx').onclick=()=>help.close();
+help.onclick=e=>{if(e.target===help)help.close();const t=e.target.dataset?.h;if(t)helpTab(t)};
+
+flushMarks();
+fetch('/api/ping').then(r=>r.json()).then(d=>{if(d.version!==5)toast(`뷰어가 예전 버전으로 켜져 있습니다. ${MAC?'터미널 창':'작업 표시줄의 검은 창'}을 닫고 ${LAUNCH} 파일을 다시 실행해 주세요.`,null,0)}).catch(()=>{});
+(async()=>{
+  const list=await(await fetch('/api/list')).json(),f=$('#file');
+  if(!list.length){view.append(el('p','','아직 PDF가 없습니다. '+LAUNCH+' 파일이 있는 폴더에 논문 PDF를 넣고 새로고침('+(MAC?'Command+R':'F5')+')해 주세요.'));return}
+  list.forEach(n=>f.append(new Option(n.replace(/\.pdf$/,''),n)));
+  const last=store.get('last','');f.value=list.includes(last)?last:list[0];open(f.value);
+})();
+</script>
+</body>
+</html>
