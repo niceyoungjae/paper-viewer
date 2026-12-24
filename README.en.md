@@ -16,7 +16,7 @@ A local PDF viewer for reading English papers. **Select a paragraph, figure, or 
 
 ### What you need
 
-- Windows or macOS (tested on Windows 11; not yet tested on a real Mac)
+- Windows or macOS (used on Windows 11 and on a Mac)
 - An internet connection
 - A paid Claude plan (Pro, Max, and so on) or an API key. The free plan does not include Claude Code, so translation and explanation will not work with it.
 - The papers you want to read, as PDFs (this repository contains no papers)
@@ -323,7 +323,7 @@ To remove the viewer, delete that folder and the folder you downloaded. On macOS
 - The numbered outlines on figures are placed by AI estimate and may be slightly off.
 - Notes in exported PDFs are plain text, so complex equations can be hard to read there.
 - Built and tested on Windows 11. A first-time install on a computer with neither Python nor Claude Code has not been tested yet.
-- The macOS version has been tested only on Linux and with a Safari-type browser engine, not on a real Mac.
+- It has also been used on a Mac, but not checked on every macOS version.
 
 ---
 
