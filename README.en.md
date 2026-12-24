@@ -31,15 +31,15 @@ Click **Code → Download ZIP** at the top of this page and unzip the file. Move
 
 **Windows**
 
-1. Double-click `설치_윈도우.bat` (Windows installer). You only do this once. The viewer opens by itself when setup finishes; press any key to close the setup window.
-2. From then on, double-click `논문뷰어.bat` (Paper Viewer) to start it.
+1. Double-click `install-windows.bat`. You only do this once. The viewer opens by itself when setup finishes; press any key to close the setup window.
+2. From then on, double-click `paper-viewer.bat` to start it.
 
 If "Windows protected your PC" appears, click **More info → Run anyway**. Windows shows this because the file came from the internet.
 
 **macOS**
 
-1. Double-click `논문뷰어.command` (Paper Viewer). The first time, it installs what it needs and then opens.
-2. From then on, double-click the `논문뷰어.command` that appears on your desktop.
+1. Double-click `paper-viewer.command`. The first time, it installs what it needs and then opens.
+2. From then on, double-click the `paper-viewer.command` that appears on your desktop.
 
 If macOS says it cannot verify the file, click **Done**, then open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
 
@@ -78,8 +78,8 @@ Put your PDFs in the **same folder** as the start file. Subfolders work too, but
 
 ```
 paper-viewer/
-├─ 논문뷰어.bat          starts the viewer on Windows
-├─ 논문뷰어.command      starts the viewer on macOS
+├─ paper-viewer.bat      starts the viewer on Windows
+├─ paper-viewer.command  starts the viewer on macOS
 ├─ my-paper.pdf          ← put your PDFs here
 ├─ annotated/            exported PDF copies (created on first export)
 └─ app/                  program folder
@@ -284,9 +284,9 @@ Use these while something is selected. They also work while Korean input is turn
 Quit the viewer first, then download the new version. Replacing the whole `app` folder can delete the `records` folder inside it, so do this instead:
 
 - **Windows**: from the new `app` folder, copy only `server.py` and `index.html` over the ones you use. If other files need replacing, the release notes (in Korean) will name them.
-- **macOS**: double-click `논문뷰어.command` in the newly downloaded folder. It brings over the records and papers from the old folder and points the desktop shortcut to the new one. PDFs in subfolders are not copied, so move those yourself. Keep the old folder until the new viewer opens.
+- **macOS**: double-click `paper-viewer.command` in the newly downloaded folder. It brings over the records and papers from the old folder and points the desktop shortcut to the new one. PDFs in subfolders are not copied, so move those yourself. Keep the old folder until the new viewer opens.
 
-Changes are listed in the [release notes](패치노트.md) (in Korean).
+Changes are listed in the [release notes](CHANGELOG.md) (in Korean).
 
 ### What gets installed, and how to remove it
 
@@ -295,7 +295,7 @@ Changes are listed in the [release notes](패치노트.md) (in Korean).
 | Windows | `%LOCALAPPDATA%\paper-viewer` |
 | macOS | `~/Library/Application Support/paper-viewer` |
 
-To remove the viewer, delete that folder and the folder you downloaded. On macOS, also delete `논문뷰어.command` from your desktop. Copy your records first if you want to keep them. Python (on Windows) and Claude Code are installed as regular programs, and only if they were missing, so remove them separately. On macOS, Python is downloaded with [uv](https://github.com/astral-sh/uv).
+To remove the viewer, delete that folder and the folder you downloaded. On macOS, also delete `paper-viewer.command` from your desktop. Copy your records first if you want to keep them. Python (on Windows) and Claude Code are installed as regular programs, and only if they were missing, so remove them separately. On macOS, Python is downloaded with [uv](https://github.com/astral-sh/uv).
 
 ---
 

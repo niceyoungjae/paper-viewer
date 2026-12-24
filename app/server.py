@@ -928,7 +928,7 @@ def make_copy(name):
     OUT.mkdir(exist_ok=True)
     note = DATA / (name.replace("/", "__") + ".export")
     mine = note.read_text("utf-8").split() if note.exists() else []
-    stem = name[:-4].replace("/", "_") + "_주석"
+    stem = name[:-4].replace("/", "_") + "_annotated"
     for k in range(1, 100):
         f = OUT / (stem + (f" {k}" if k > 1 else "") + ".pdf")
         tmp = f.with_suffix(".tmp")

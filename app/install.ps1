@@ -73,8 +73,8 @@ try {
         Write-Host '로그인하지 않아도 논문은 볼 수 있고, 번역과 설명만 안 됩니다.'
     } else { Write-Host '완료' }
 
-    Write-Host "`n설치가 끝났습니다. 다음부터는 논문뷰어.bat만 더블클릭하면 됩니다." -ForegroundColor Green
-    if (-not $NoLaunch) { Start-Process (Join-Path (Split-Path $app) '논문뷰어.bat') }
+    Write-Host "`n설치가 끝났습니다. 다음부터는 paper-viewer.bat만 더블클릭하면 됩니다." -ForegroundColor Green
+    if (-not $NoLaunch) { Start-Process (Join-Path (Split-Path $app) 'paper-viewer.bat') }
     exit 0
 } catch {
     Write-Host "`n멈췄습니다: $($_.Exception.Message)" -ForegroundColor Red

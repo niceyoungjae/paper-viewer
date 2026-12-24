@@ -163,7 +163,7 @@ aside{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:va
 <script>
 const $=s=>document.querySelector(s), view=$('#view'), cardsEl=$('#cards'), pop=$('#pop');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const MAC=/Mac/.test(navigator.platform),LAUNCH=MAC?'논문뷰어.command':'논문뷰어.bat';
+const MAC=/Mac/.test(navigator.platform),LAUNCH=MAC?'paper-viewer.command':'paper-viewer.bat';
 const uid=()=>crypto.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);
 const post=(u,b,o={})=>fetch(u,{method:'POST',headers:{'X-Viewer':'1','Content-Type':'application/json'},body:JSON.stringify(b),...o});
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};

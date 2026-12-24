@@ -5,7 +5,11 @@
 ## 버전 5 (2026-12-24)
 
 - **도움말**: 쓰는 법과 버전별 업데이트를 프로그램 안에서 볼 수 있습니다.
-- 폴더 이름을 영문으로 바꿨습니다: `논문뷰어` → `app`, `기록` → `records`, `주석본` → `annotated`. 쓰던 폴더에 `server.py`와 `index.html`만 덮어쓰면 예전 이름 그대로 쓸 수 있습니다.
+- 폴더와 파일 이름을 영문으로 바꿨습니다.
+  - 폴더: `논문뷰어` → `app`, `기록` → `records`, `주석본` → `annotated`
+  - 파일: `논문뷰어.bat`·`논문뷰어.command` → `paper-viewer.bat`·`paper-viewer.command`, `설치_윈도우.bat` → `install-windows.bat`, `패치노트.md` → `CHANGELOG.md`
+  - 내보낸 사본 이름: `논문_주석.pdf` → `논문_annotated.pdf`
+  - 쓰던 폴더에 `server.py`와 `index.html`만 덮어쓰면 예전 이름의 폴더와 실행 파일을 그대로 쓸 수 있습니다.
 - 화면 문구와 답의 말투를 "합니다"체로 바꿨습니다.
 
 ## 버전 4 (2026-12-24)

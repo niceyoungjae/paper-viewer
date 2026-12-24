@@ -46,9 +46,11 @@ if ! claude auth status >/dev/null 2>&1 </dev/null; then
 fi
 
 # 다음부터 두 번 눌러 켤 수 있게 바탕화면에 실행 파일을 만든다
-LINK="$HOME/Desktop/논문뷰어.command"
+LINK="$HOME/Desktop/paper-viewer.command"
+OLDLINK="$HOME/Desktop/논문뷰어.command"      # 예전 버전이 만든 이름
+if [ ! -e "$LINK" ] && grep -q '자동으로 만들어진 파일' "$OLDLINK" 2>/dev/null; then mv "$OLDLINK" "$LINK"; fi
 if [ -d "$HOME/Desktop" ] && [ "$ROOT" != "$HOME/Desktop" ]; then
-  WANT="$(printf '#!/bin/bash\n# 논문 뷰어 실행 (자동으로 만들어진 파일)\nexec bash %q "$@"' "$ROOT/논문뷰어.command")"
+  WANT="$(printf '#!/bin/bash\n# 논문 뷰어 실행 (자동으로 만들어진 파일)\nexec bash %q "$@"' "$ROOT/paper-viewer.command")"
   # 새로 받은 폴더라면 전에 쓰던 폴더의 기록과 논문을 가져온다. 예전 폴더는 그대로 둔다
   OLD=''
   if grep -q '자동으로 만들어진 파일' "$LINK" 2>/dev/null; then
@@ -61,7 +63,7 @@ if [ -d "$HOME/Desktop" ] && [ "$ROOT" != "$HOME/Desktop" ]; then
     echo '예전 폴더의 번역·메모 기록을 가져왔습니다.'
   fi
   if [ ! -e "$LINK" ] || { grep -q '자동으로 만들어진 파일' "$LINK" 2>/dev/null && [ "$(cat "$LINK")" != "$WANT" ]; }; then
-    printf '%s\n' "$WANT" > "$LINK" && chmod +x "$LINK" && echo '바탕화면에 논문뷰어.command를 만들었습니다. 다음부터는 그걸 두 번 누르면 켜집니다.'
+    printf '%s\n' "$WANT" > "$LINK" && chmod +x "$LINK" && echo '바탕화면에 paper-viewer.command를 만들었습니다. 다음부터는 그걸 두 번 누르면 켜집니다.'
   fi
 fi
 
