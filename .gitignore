@@ -1,7 +1,10 @@
 # 논문과 개인 기록은 올리지 않는다
 *.pdf
 *.zip
-논문뷰어/기록/
+app/records/
+annotated/
+논문뷰어/
+기록/
 주석본/
 __pycache__/
 .DS_Store

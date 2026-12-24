@@ -10,9 +10,16 @@ import fitz  # PyMuPDF
 
 APP = Path(__file__).resolve().parent
 PAPERS = Path(os.environ.get("PAPERS_DIR") or APP.parent).resolve()
-DATA = Path(os.environ.get("VIEWER_DATA") or APP / "기록")
+
+
+def folder(base, new, old):
+    """영문 이름을 쓰되, 예전 한글 폴더만 있으면 그대로 쓴다."""
+    return base / (old if (base / old).is_dir() and not (base / new).exists() else new)
+
+
+DATA = Path(os.environ.get("VIEWER_DATA") or folder(APP, "records", "기록"))
 PORT = int(os.environ.get("VIEWER_PORT") or 8765)
-OUT = PAPERS / "주석본"          # 주석을 넣은 PDF 사본이 모이는 곳. 논문 목록에는 나오지 않는다
+OUT = folder(PAPERS, "annotated", "주석본")          # 주석을 넣은 PDF 사본이 모이는 곳. 논문 목록에는 나오지 않는다
 FULL_LIMIT = 250_000            # 이보다 긴 문서(책)는 질문할 때 주변 쪽만 보낸다
 # "opus"라고만 부르면 Claude 프로그램 버전에 따라 5.5가 되기도 해서 버전을 적어 둔다
 VERSION = 5         # 화면(index.html)과 짝이 맞는지 확인하는 번호
@@ -679,7 +686,7 @@ def save_card(name, card, delete=False):
 
 def bring(old_app):
     """예전에 쓰던 폴더의 기록을 지금 폴더의 기록에 합친다. 어느 쪽 것도 지우지 않는다."""
-    for f in sorted((Path(old_app) / "기록").glob("*.pdf*.json")):
+    for f in sorted(folder(Path(old_app), "records", "기록").glob("*.pdf*.json")):
         try:
             old = json.loads(f.read_text("utf-8"))
         except ValueError:

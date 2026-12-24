@@ -15,7 +15,7 @@ fetch() {
   curl -fsSL --retry 2 --connect-timeout 20 "$1" -o "$2" || die "인터넷에서 $1 을 받지 못했습니다. 연결을 확인해 주세요."
 }
 
-[ -f "$ROOT/논문뷰어/server.py" ] || die "이 파일 옆에 '논문뷰어' 폴더가 없습니다. 압축을 푼 폴더를 통째로 두고 그 안에서 실행해 주세요."
+[ -f "$ROOT/app/server.py" ] || die "이 파일 옆에 'app' 폴더가 없습니다. 압축을 푼 폴더를 통째로 두고 그 안에서 실행해 주세요."
 mkdir -p "$BASE" || die "$BASE 폴더를 만들지 못했습니다."
 
 if ! "$PY" -c "import sys, fitz; sys.exit(fitz.VersionBind != '$MUPDF')" >/dev/null 2>&1; then
@@ -54,8 +54,9 @@ if [ -d "$HOME/Desktop" ] && [ "$ROOT" != "$HOME/Desktop" ]; then
   if grep -q '자동으로 만들어진 파일' "$LINK" 2>/dev/null; then
     OLD="$(eval "printf '%s' $(sed -n 's/^exec bash \(.*\) "\$@"$/\1/p' "$LINK")")"; OLD="${OLD%/*}"
   fi
-  if [ -n "$OLD" ] && [ "$OLD" != "$ROOT" ] && [ -d "$OLD/논문뷰어/기록" ]; then
-    "$PY" -X utf8 "$ROOT/논문뷰어/server.py" --bring "$OLD/논문뷰어" || die "예전 폴더($OLD)의 기록을 가져오지 못했습니다. 예전 폴더는 그대로 있습니다."
+  OLDAPP="$OLD/app"; [ -d "$OLDAPP/records" ] || OLDAPP="$OLD/논문뷰어"      # 예전 버전은 폴더 이름이 한글이다
+  if [ -n "$OLD" ] && [ "$OLD" != "$ROOT" ] && { [ -d "$OLDAPP/records" ] || [ -d "$OLDAPP/기록" ]; }; then
+    "$PY" -X utf8 "$ROOT/app/server.py" --bring "$OLDAPP" || die "예전 폴더($OLD)의 기록을 가져오지 못했습니다. 예전 폴더는 그대로 있습니다."
     for f in "$OLD"/*.pdf; do [ -f "$f" ] && [ ! -e "$ROOT/${f##*/}" ] && cp -p "$f" "$ROOT/"; done
     echo '예전 폴더의 번역·메모 기록을 가져왔습니다.'
   fi
@@ -64,4 +65,4 @@ if [ -d "$HOME/Desktop" ] && [ "$ROOT" != "$HOME/Desktop" ]; then
   fi
 fi
 
-exec "$PY" -X utf8 "$ROOT/논문뷰어/server.py" "$@"
+exec "$PY" -X utf8 "$ROOT/app/server.py" "$@"

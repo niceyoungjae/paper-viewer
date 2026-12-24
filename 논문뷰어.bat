@@ -10,7 +10,7 @@ if not "%~1"=="run" (
   exit /b
 )
 cd /d "%~dp0"
-for /d %%D in (*) do if exist "%%D\server.py" "%PY%" "%%D\server.py"
+"%PY%" "app\server.py"
 if errorlevel 1 if not "%~2"=="show" (
   start "Paper Viewer error" "%~f0" run show
   exit

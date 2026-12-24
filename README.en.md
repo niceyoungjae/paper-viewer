@@ -81,9 +81,9 @@ paper-viewer/
 ├─ 논문뷰어.bat          starts the viewer on Windows
 ├─ 논문뷰어.command      starts the viewer on macOS
 ├─ my-paper.pdf          ← put your PDFs here
-├─ 주석본/               exported PDF copies (created on first export)
-└─ 논문뷰어/              program folder
-   └─ 기록/              translations, highlights, notes (created on first save)
+├─ annotated/            exported PDF copies (created on first export)
+└─ app/                  program folder
+   └─ records/           translations, highlights, notes (created on first save)
 ```
 
 ### 5. Quit
@@ -101,7 +101,7 @@ The large frame is your computer; only Claude is outside it. The boxes from left
 1. You select a paragraph or figure on the page.
 2. Paper Viewer passes your selection, plus the surrounding text needed to understand it, to Claude Code.
 3. Claude Code asks Claude, using your own account.
-4. The answer appears as it is written and is saved in the `기록` (records) folder on your computer.
+4. The answer appears as it is written and is saved in the `records` folder on your computer.
 
 The page is served at an address that only your computer can open (`127.0.0.1`), so nobody else can connect to it.
 
@@ -246,7 +246,7 @@ Click a citation number such as `[44]` (1) to see which paper it is, with links 
 
 ![Message saying that the PDF copy was saved](docs/img/export.png)
 
-Click **PDF로 내보내기** (Export to PDF) (1) to save a copy with your marks and answers in the `주석본` (annotated copies) folder. Click **폴더 열기** (Open folder) (2) in the message to go straight there. The original PDF is not changed.
+Click **PDF로 내보내기** (Export to PDF) (1) to save a copy with your marks and answers in the `annotated` folder. Click **폴더 열기** (Open folder) (2) in the message to go straight there. The original PDF is not changed.
 
 <img src="docs/img/export-copy.png" width="640" alt="A page of the exported PDF copy">
 
@@ -275,15 +275,15 @@ Use these while something is selected. They also work while Korean input is turn
 
 ## Records and updates
 
-- Translations, questions, highlights, and notes are saved per paper in `논문뷰어/기록`. Copy that folder to back them up.
+- Translations, questions, highlights, and notes are saved per paper in `app/records`. Copy that folder to back them up.
 - Records are matched by PDF file name and folder. **If you rename a PDF or move it to another folder, its records disappear from view.** Restore the original name and location and they return.
 - Records on different computers are not merged automatically.
 
 ### Update to a new version
 
-Quit the viewer first, then download the new version. Replacing the whole `논문뷰어` folder can delete the `기록` folder inside it, so do this instead:
+Quit the viewer first, then download the new version. Replacing the whole `app` folder can delete the `records` folder inside it, so do this instead:
 
-- **Windows**: from the new `논문뷰어` folder, copy only `server.py` and `index.html` over the ones you use. If other files need replacing, the release notes (in Korean) will name them.
+- **Windows**: from the new `app` folder, copy only `server.py` and `index.html` over the ones you use. If other files need replacing, the release notes (in Korean) will name them.
 - **macOS**: double-click `논문뷰어.command` in the newly downloaded folder. It brings over the records and papers from the old folder and points the desktop shortcut to the new one. PDFs in subfolders are not copied, so move those yourself. Keep the old folder until the new viewer opens.
 
 Changes are listed in the [release notes](패치노트.md) (in Korean).
@@ -332,7 +332,7 @@ To remove the viewer, delete that folder and the folder you downloaded. On macOS
 This program is released under the [GNU AGPL 3.0](LICENSE). If you distribute a modified version or offer it as a service, you must release your changes under the same terms.
 
 - [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3.0): downloaded separately during installation.
-- [KaTeX](https://github.com/KaTeX/KaTeX) 0.16.22 (MIT): included in `논문뷰어/lib`. [License text](논문뷰어/lib/KATEX_LICENSE.txt)
+- [KaTeX](https://github.com/KaTeX/KaTeX) 0.16.22 (MIT): included in `app/lib`. [License text](app/lib/KATEX_LICENSE.txt)
 
 The paper in the screenshots is Kim et al., [OpenVLA: An Open-Source Vision-Language-Action Model](https://arxiv.org/abs/2406.09246) (2024), published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The equation example is a document made for this manual. The screenshots add the viewer's translations, explanations, and color marks.
 

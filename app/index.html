@@ -154,7 +154,7 @@ aside{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:va
 <h2>위쪽 버튼</h2>
 <dl><dt>그림·수식 선택 <kbd>R</kbd></dt><dd>그림, 표, 수식에 네모를 그려서 물어봅니다. 그림을 설명하면 부분마다 번호 테두리가 생깁니다.</dd><dt>핵심 표시</dt><dd>새로운 점은 주황, 방법은 파랑, 결과는 초록으로 찾아 칠합니다. 얼마나 촘촘하게 찾을지도 정할 수 있습니다.</dd><dt>이 쪽 번역</dt><dd>지금 보는 쪽을 통째로 번역합니다.</dd><dt>Opus · Sonnet · Haiku</dt><dd>답하는 모델입니다. Haiku 쪽으로 갈수록 사용량이 적게 듭니다.</dd></dl>
 <h2>그 밖에</h2>
-<dl><dt>본문의 [7]</dt><dd>누르면 어떤 논문인지와 링크가 뜹니다.</dd><dt>아래 질문 칸</dt><dd>논문 전체에 대해 물어봅니다.</dd><dt>쪽 버튼</dt><dd>오른쪽 위 숫자를 누르면 그 쪽에서 공부한 것만 보입니다.</dd><dt>PDF로 내보내기</dt><dd>형광펜, 메모, 번역을 넣은 사본을 주석본 폴더에 만듭니다. 원본은 바뀌지 않습니다.</dd></dl>
+<dl><dt>본문의 [7]</dt><dd>누르면 어떤 논문인지와 링크가 뜹니다.</dd><dt>아래 질문 칸</dt><dd>논문 전체에 대해 물어봅니다.</dd><dt>쪽 버튼</dt><dd>오른쪽 위 숫자를 누르면 그 쪽에서 공부한 것만 보입니다.</dd><dt>PDF로 내보내기</dt><dd>형광펜, 메모, 번역을 넣은 사본을 annotated 폴더에 만듭니다. 원본은 바뀌지 않습니다.</dd></dl>
 <h2>알아둘 것</h2><ul><li>고른 부분과 주변 글, PDF 파일 이름이 Claude로 전송됩니다. 질문, 수식 풀이, 핵심 표시를 쓰면 논문 글이 통째로 전송됩니다(아주 긴 문서는 일부만). 밖으로 나가면 안 되는 문서에는 쓰지 마세요.</li><li>번역과 설명은 틀릴 수 있습니다. 중요한 내용은 원문에서 확인하세요.</li><li>PDF 파일 이름을 바꾸거나 다른 폴더로 옮기면 그 논문의 기록이 보이지 않습니다. 원래대로 되돌리면 다시 나옵니다.</li></ul>
 </div><div class="in" data-p="news" hidden></div></dialog>
 <div id="toast" role="status"></div>
@@ -237,7 +237,7 @@ async function open(name){
   const r=await fetch('/api/doc?pdf='+encodeURIComponent(name));const d=await r.json();
   if(my!==opening)return;
   if(!r.ok){alert('이 PDF를 열지 못했습니다: '+d.error);return}
-  io.disconnect();pdf=name;closePop();closeKeyset();sizes=d.sizes;cards=d.cards;marks=mine(name,d.marks);refs=null;at=null;pageF=null;if(d.broken?.length)toast(`저장 파일이 깨져 있어서 바로 전 저장본으로 열었습니다. 깨진 파일은 기록 폴더에 ${d.broken.join(', ')} 이름으로 남겨 두었습니다.`,null,0);
+  io.disconnect();pdf=name;closePop();closeKeyset();sizes=d.sizes;cards=d.cards;marks=mine(name,d.marks);refs=null;at=null;pageF=null;if(d.broken?.length)toast(`저장 파일이 깨져 있어서 바로 전 저장본으로 열었습니다. 깨진 파일은 records 폴더에 ${d.broken.join(', ')} 이름으로 남겨 두었습니다.`,null,0);
   for(const {c,del} of [...late.values(),...live.values()])if(c._pdf===name&&del)cards=cards.filter(k=>k.id!==c.id);else if(c._pdf===name){const i=cards.findIndex(k=>k.id===c.id);i<0?cards.push(c):cards[i]=c}   // 답이 오는 중인 카드는 이어서 보여 준다
   view.textContent='';
   document.title=name.replace(/\.pdf$/,'')+' - 논문 뷰어';store.set('last',name);
